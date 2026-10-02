@@ -29,6 +29,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
             Invoices
           </Link>
           {session.data.user.role === 'ADMIN' && (
+            <Link className="ml-4 underline" href="/app/analytics">
+              Analytics
+            </Link>
+          )}
+          {session.data.user.role === 'ADMIN' && (
             <Link className="ml-4 underline" href="/app/notifications">
               Delivery log
             </Link>

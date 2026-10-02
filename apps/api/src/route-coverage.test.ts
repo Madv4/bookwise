@@ -35,5 +35,12 @@ it('enumerates all Express routes so a new route needs an isolation fixture', ()
           .map((method) => `${method.toUpperCase()} ${layer.route!.path}`)
       : [],
   );
-  expect(paths.sort()).toEqual(['GET /health', 'GET /invoices/:id/pdf', 'GET /ready']);
+  expect(paths.sort()).toEqual([
+    'GET /exports/appointments.csv',
+    'GET /exports/revenue.csv',
+    'GET /exports/revenue.pdf',
+    'GET /health',
+    'GET /invoices/:id/pdf',
+    'GET /ready',
+  ]);
 });

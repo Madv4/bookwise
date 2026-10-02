@@ -21,6 +21,7 @@ function requireAdmin(actor: Actor) {
 async function invalidate(tenantId: string) {
   try {
     await redis.incr(`availability-version:${tenantId}`);
+    await redis.incr(`analytics-version:${tenantId}`);
   } catch (err) {
     logger.error({ err, tenantId }, 'Availability invalidation failed; cache TTL limits staleness');
   }

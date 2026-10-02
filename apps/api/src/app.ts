@@ -11,6 +11,7 @@ import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import { appRouter } from './router.js';
 import { createContext } from './trpc.js';
 import { registerInvoiceDownload } from './modules/invoice/download.js';
+import { registerReportExports } from './modules/analytics/exports.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -49,6 +50,7 @@ export function createApp(): express.Express {
   });
   app.use(express.json({ limit: '256kb' }));
   registerInvoiceDownload(app);
+  registerReportExports(app);
   app.use('/trpc', createExpressMiddleware({ router: appRouter, createContext }));
   app.use((_req, res) =>
     res.status(404).json({

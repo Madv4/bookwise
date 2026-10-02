@@ -25,6 +25,10 @@ const cases: Record<
   string,
   { input: unknown; expected?: string; inspect?: (result: unknown) => void }
 > = {
+  'analytics.report': {
+    input: { from: '2026-01-05', to: '2026-01-06', serviceId: services[1] },
+    expected: 'NOT_FOUND',
+  },
   'invoice.list': {
     input: { limit: 25 },
     inspect: (result) => {
@@ -347,6 +351,23 @@ it('enforces customer ownership and staff calendar scope on direct invoice servi
     ),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
+it.each(['/exports/appointments.csv', '/exports/revenue.csv', '/exports/revenue.pdf'])(
+  '%s rejects foreign report filters',
+  async (path) => {
+    const token = await signSession(
+      { sub: userIds[0]!, tenantId: tenantIds[0]!, role: 'ADMIN' },
+      env.AUTH_SECRET,
+    );
+    for (const filter of [{ serviceId: services[1] }, { staffProfileId: staffIds[1] }]) {
+      const response = await supertest(createApp())
+        .get(path)
+        .query({ from: '2026-01-05', to: '2026-01-06', ...filter })
+        .set('Authorization', `Bearer ${token}`);
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe('NOT_FOUND');
+    }
+  },
+);
 it('records one payment and one audit entry under concurrent retries', async () => {
   const actor: Actor = {
     id: membershipIds[0]!,

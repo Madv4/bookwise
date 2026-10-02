@@ -1,5 +1,6 @@
 import superjson from 'superjson';
 import { z } from 'zod';
+import type { ReportFilter } from '@bookwise/shared';
 const apiUrl = z
   .string()
   .url()
@@ -45,6 +46,34 @@ export async function downloadInvoice(id: string, token: string) {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = `invoice-${id}.pdf`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export async function downloadReport(
+  kind: 'appointments.csv' | 'revenue.csv' | 'revenue.pdf',
+  filters: ReportFilter,
+  token: string,
+) {
+  const params = new URLSearchParams(
+    Object.entries(filters).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
+  const response = await fetch(`${apiUrl}/exports/${kind}?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const error = z
+      .object({ error: z.object({ message: z.string() }) })
+      .safeParse(await response.json());
+    throw new Error(error.success ? error.data.error.message : 'Could not download report');
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${filters.from}-${filters.to}-${kind}`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();

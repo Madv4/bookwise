@@ -1,4 +1,5 @@
 import { rawDb } from '@bookwise/db';
+import { invalidateAnalytics } from '../analytics/cache.js';
 import {
   ForbiddenError,
   PlanLimitError,
@@ -111,5 +112,6 @@ export async function acceptInvite(token: string, password: string) {
     });
     return { sub: invitation.userId, tenantId, role: 'STAFF' as const };
   });
+  await invalidateAnalytics(result.tenantId);
   return { token: await signSession(result, env.AUTH_SECRET) };
 }

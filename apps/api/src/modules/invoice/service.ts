@@ -1,4 +1,5 @@
 import { retryTransaction, transactionOptions } from '../../transactions.js';
+import { invalidateAnalytics } from '../analytics/cache.js';
 import type { TenantDb, Prisma } from '@bookwise/db';
 import {
   can,
@@ -57,7 +58,7 @@ export async function recordPayment(
   actor: Actor,
   input: z.infer<typeof invoicePaymentSchema>,
 ) {
-  return retryTransaction(
+  const result = await retryTransaction(
     () =>
       db.$transaction(async (tx) => {
         const invoice = await tx.invoice.findFirst({
@@ -103,4 +104,6 @@ export async function recordPayment(
         'Payment could not be recorded due to concurrent changes. Please retry.',
       ),
   );
+  await invalidateAnalytics(actor.tenantId);
+  return result;
 }

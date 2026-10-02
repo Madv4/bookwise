@@ -8,6 +8,7 @@ import {
 } from './modules/setup/router.js';
 import { appointmentRouter } from './modules/booking/router.js';
 import { invoiceRouter } from './modules/invoice/router.js';
+import { analyticsRouter } from './modules/analytics/router.js';
 export const appRouter = router({
   auth: authRouter,
   service: serviceRouter,
@@ -16,5 +17,6 @@ export const appRouter = router({
   tenant: tenantRouter,
   appointment: appointmentRouter,
   invoice: invoiceRouter,
+  analytics: analyticsRouter,
 });
 export type AppRouter = typeof appRouter;

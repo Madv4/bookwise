@@ -33,3 +33,9 @@ The script uses `--configLoader runner` to avoid Windows sandbox restrictions in
 The local `DATABASE_URL` should include `connection_limit=20&pool_timeout=20` (see `.env.example`). The pool size is per Prisma process: budget database connections across API, worker and test processes. Booking and invoice transactions allow 10 seconds for acquisition and 15 seconds for execution. Serialization failures and transaction timeouts retry the entire operation up to three times with exponential delay and jitter; exhausted contention becomes a domain conflict instead of exposing Prisma errors.
 
 Billing uses a simulated gateway; the `BillingProvider` interface is designed so a real gateway (Stripe/Razorpay) could be added without touching business logic. The gateway is scheduled for phase 7 and is not implemented yet.
+
+## Analytics and reporting
+
+Phase 6 provides an admin dashboard at `/app/analytics`: KPI comparisons, revenue and status charts, an hourly heatmap, top services, staff utilization, local-date presets and custom filters. CSV appointment/revenue downloads and PDF revenue reports use the same applied filters. Exports require an active plan with exports enabled (the seeded PRO plan); analytics remains admin-only. No external service or account is used.
+
+See [reporting definitions and behavior](docs/ANALYTICS.md) for revenue recognition, customer cohorts, the current-schedule limitation of utilization, Redis invalidation and local export access. Phase 7 billing checkout is not part of this implementation.
