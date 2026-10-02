@@ -58,3 +58,9 @@ The integration suite covers signatures, concurrent replay, reversed events, che
 ### Billing engineering decisions
 
 The gateway writes its own subscriptions/payments/events and a durable outbox transactionally. The provider adapter verifies exact raw-body HMAC-SHA256 signatures with a five-minute timestamp window and constant-time comparison, then checks simulator event ownership. BookWise records each provider event once and updates only the current gateway subscription with a strictly newer sequence, in the same transaction as its audit record. Events carry complete state snapshots, so out-of-order delivery cannot revive an expired subscription. Redis report/availability caches are invalidated after applied events and through a durable maintenance outbox; entitlement checks read the database and do not wait for cache expiry. See `docs/DECISIONS.md` for precise assumptions and verification status.
+
+## Developer API and webhooks (Phase 8)
+
+ADMINs on PRO can open `/app/developers` to create scoped API keys (shown once, stored hashed), revoke them, configure local webhook endpoints, send test events and inspect/retry deliveries. The REST API at `/v1` reuses booking rules and the per-key Redis limiter. Open `http://localhost:4000/v1/docs` for the generated OpenAPI spec and locally bundled Swagger UI. No CDN, external account or provider is involved.
+
+See [developer setup, API contracts and receiver demo](docs/DEVELOPERS.md). The demo command is `pnpm webhook:receiver` after setting `WEBHOOK_SECRET` to the endpoint secret. It verifies HMAC signatures and prints received events. API and worker must share `WEBHOOK_ALLOWED_ORIGINS`; the defaults permit only the local receiver on port 4010.

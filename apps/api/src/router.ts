@@ -1,3 +1,4 @@
+import { apiKeyRouter, webhookEndpointRouter } from './modules/developers/router.js';
 import { billingRouter } from './modules/billing/router.js';
 import { router } from './trpc.js';
 import { authRouter } from './modules/auth/router.js';
@@ -20,5 +21,7 @@ export const appRouter = router({
   invoice: invoiceRouter,
   analytics: analyticsRouter,
   billing: billingRouter,
+  apiKey: apiKeyRouter,
+  webhookEndpoint: webhookEndpointRouter,
 });
 export type AppRouter = typeof appRouter;

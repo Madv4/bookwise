@@ -14,7 +14,8 @@
     "db:migrate": "dotenv -e .env -- pnpm --filter @bookwise/db migrate",
     "db:seed": "pnpm --filter @bookwise/shared build && dotenv -e .env -- pnpm --filter @bookwise/db seed",
     "format": "prettier --write .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "webhook:receiver": "dotenv -e .env -- tsx scripts/webhook-receiver.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "19.8.1",

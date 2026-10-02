@@ -25,6 +25,34 @@ const cases: Record<
   string,
   { input: unknown; expected?: string; inspect?: (result: unknown) => void }
 > = {
+  'apiKey.list': { input: { limit: 25 }, inspect: excludesOther },
+  'apiKey.create': {
+    input: { name: 'Foreign', scopes: ['services:read'], tenantId: tenantIds[1] },
+    expected: 'BAD_REQUEST',
+  },
+  'apiKey.revoke': { input: { id: services[1] }, expected: 'NOT_FOUND' },
+  'webhookEndpoint.list': { input: { limit: 25 }, inspect: excludesOther },
+  'webhookEndpoint.create': {
+    input: {
+      url: 'http://localhost:4010/events',
+      events: ['appointment.created'],
+      tenantId: tenantIds[1],
+    },
+    expected: 'BAD_REQUEST',
+  },
+  'webhookEndpoint.setActive': {
+    input: { id: services[1], isActive: false },
+    expected: 'NOT_FOUND',
+  },
+  'webhookEndpoint.test': {
+    input: { id: services[1], event: 'appointment.created' },
+    expected: 'NOT_FOUND',
+  },
+  'webhookEndpoint.deliveries': {
+    input: { endpointId: services[1], limit: 25 },
+    expected: 'NOT_FOUND',
+  },
+  'webhookEndpoint.retry': { input: { id: timeOffIds[1] }, expected: 'NOT_FOUND' },
   'billing.current': { input: {}, inspect: excludesOther },
   'billing.plans': { input: { limit: 25 }, inspect: excludesOther },
   'billing.history': { input: { limit: 25 }, inspect: excludesOther },
@@ -297,6 +325,37 @@ beforeAll(async () => {
         currency: 'INR',
       },
     });
+    await rawDb.apiKey.create({
+      data: {
+        id: services[index]!,
+        tenantId,
+        name: tenantId,
+        prefix: 'bw_fixture',
+        keyHash: randomUUID(),
+        scopes: ['services:read'],
+        createdByMembershipId: membershipIds[index]!,
+      },
+    });
+    await rawDb.webhookEndpoint.create({
+      data: {
+        id: services[index]!,
+        tenantId,
+        url: 'http://localhost:4010/' + tenantId,
+        secret: randomUUID(),
+        events: ['appointment.created'],
+      },
+    });
+    await rawDb.webhookDelivery.create({
+      data: {
+        id: timeOffIds[index]!,
+        tenantId,
+        endpointId: services[index]!,
+        event: 'appointment.created',
+        payload: {},
+        status: 'FAILED',
+        attempts: 8,
+      },
+    });
     await rawDb.gatewaySubscription.create({
       data: {
         id: services[index]!,
@@ -328,6 +387,9 @@ beforeAll(async () => {
   }
 });
 afterAll(async () => {
+  await rawDb.webhookDelivery.deleteMany({ where: { tenantId: { in: tenantIds } } });
+  await rawDb.webhookEndpoint.deleteMany({ where: { tenantId: { in: tenantIds } } });
+  await rawDb.apiKey.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await rawDb.billingEvent.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await rawDb.gatewaySubscription.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await rawDb.invoice.deleteMany({ where: { tenantId: { in: tenantIds } } });

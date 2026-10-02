@@ -1,3 +1,4 @@
+import { registerPublicApi } from './modules/developers/rest.js';
 import { registerBillingWebhook } from './modules/billing/webhook.js';
 import { randomUUID } from 'node:crypto';
 import express, { type ErrorRequestHandler } from 'express';
@@ -40,6 +41,7 @@ export function createApp(): express.Express {
       origin: env.WEB_URL,
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+      exposedHeaders: ['X-RateLimit-Limit','X-RateLimit-Remaining','X-RateLimit-Reset','Retry-After','X-Request-ID'],
     }),
   );
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
@@ -53,6 +55,7 @@ export function createApp(): express.Express {
   app.use(express.json({ limit: '256kb' }));
   registerInvoiceDownload(app);
   registerReportExports(app);
+  registerPublicApi(app);
   app.use('/trpc', createExpressMiddleware({ router: appRouter, createContext }));
   app.use((_req, res) =>
     res.status(404).json({

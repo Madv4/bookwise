@@ -1,10 +1,11 @@
+import { processWebhookJob } from './webhooks.js';
 import { deliverGatewayEvents, expireSubscriptions } from './gateway.js';
 import { createHmac, createHash } from 'node:crypto';
 import { Queue, Worker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import nodemailer from 'nodemailer';
 import { pino } from 'pino';
-import { rawDb, planAccess } from '@bookwise/db';
+import { rawDb } from '@bookwise/db';
 import { readEnv, idSchema } from '@bookwise/shared';
 import { z } from 'zod';
 import { appointmentEmail, calendarFile, escapeHtml, reminderSchedule } from './templates.js';
@@ -67,35 +68,13 @@ async function notify(job: Job) {
     if (appointment.customerMembershipId) await tx.notification.create({ data: { tenantId: data.tenantId, membershipId: appointment.customerMembershipId, title: content.subject, body: content.text } });
   });
 }
-async function webhooks(job: Job) {
-  const data = baseJob.extend({ event: z.string(), appointmentId: idSchema.optional(), deliveryId: idSchema.optional() }).parse(job.data);
-  if (!(await planAccess(rawDb, data.tenantId)).limits.webhooks) return;
-  if (!data.deliveryId) {
-    const endpoints = await rawDb.webhookEndpoint.findMany({ where: { tenantId: data.tenantId, isActive: true, events: { has: data.event } } });
-    const appointment = data.appointmentId ? await rawDb.appointment.findFirst({ where: { id: data.appointmentId, tenantId: data.tenantId }, select: { id: true, startsAt: true, endsAt: true, status: true, serviceId: true, staffProfileId: true } }) : null;
-    for (const endpoint of endpoints) {
-      const delivery = await rawDb.webhookDelivery.create({ data: { tenantId: data.tenantId, endpointId: endpoint.id, event: data.event, payload: JSON.parse(JSON.stringify({ id: job.id, event: data.event, appointment })) as { event: string } } });
-      await queues.webhooks.add('delivery', { tenantId: data.tenantId, event: data.event, deliveryId: delivery.id }, { jobId: `delivery-${delivery.id}`, attempts: 8 });
-    } return;
-  }
-  const delivery = await rawDb.webhookDelivery.findFirst({ where: { id: data.deliveryId, tenantId: data.tenantId }, include: { endpoint: true } });
-  if (!delivery || delivery.status === 'SENT' || !delivery.endpoint.isActive) return;
-  const url = new URL(delivery.endpoint.url);
-  // Explicit local receiver allow-list prevents tenant-configured URLs from probing internal services.
-  if (!['http://localhost:4010', 'http://127.0.0.1:4010'].includes(url.origin) || url.username || url.password) throw new Error('Webhook destination must be the configured local receiver on port 4010');
-  const body = JSON.stringify(delivery.payload); const timestamp = String(Math.floor(Date.now() / 1000)); const signature = createHmac('sha256', delivery.endpoint.secret).update(`${timestamp}.${body}`).digest('hex');
-  await rawDb.webhookDelivery.update({ where: { id: delivery.id }, data: { attempts: { increment: 1 } } });
-  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-BookWise-Timestamp': timestamp, 'X-BookWise-Signature': `sha256=${signature}` }, body, redirect: 'error', signal: AbortSignal.timeout(10000) });
-  await rawDb.webhookDelivery.update({ where: { id: delivery.id }, data: { lastResponseCode: response.status, status: response.ok ? 'SENT' : 'FAILED', nextRetryAt: response.ok ? null : new Date(Date.now() + 1000 * 2 ** job.attemptsMade) } });
-  await response.body?.cancel(); if (!response.ok) throw new Error(`Webhook HTTP ${response.status}`);
-}
 async function maintenance(job: Job) {
   const data = z.object({ kind: z.enum(['invalidate', 'remove-reminders', 'expire']), tenantId: idSchema.optional(), appointmentId: idSchema.optional() }).parse(job.data);
   if (data.kind === 'remove-reminders' && data.appointmentId) await removeReminders(data.appointmentId);
   if (data.kind === 'invalidate' && data.tenantId) { await cache.incr(`availability-version:${data.tenantId}`); await cache.incr(`analytics-version:${data.tenantId}`); }
   if (data.kind === 'expire') await expireSubscriptions(env.SUBSCRIPTION_GRACE_HOURS);
 }
-export const workers = [new Worker('gateway', job => deliverGatewayEvents(job.data, { apiUrl: env.API_URL, secret: env.GATEWAY_SECRET, duplicate: env.GATEWAY_DUPLICATE_EVENTS, reverse: env.GATEWAY_REVERSE_EVENTS }), { connection, concurrency: 5 }),new Worker('notifications', notify, { connection, concurrency: 5 }), new Worker('reminders', notify, { connection, concurrency: 5 }), new Worker('webhooks', webhooks, { connection, concurrency: 5 }), new Worker('maintenance', maintenance, { connection })];
+export const workers = [new Worker('gateway', job => deliverGatewayEvents(job.data, { apiUrl: env.API_URL, secret: env.GATEWAY_SECRET, duplicate: env.GATEWAY_DUPLICATE_EVENTS, reverse: env.GATEWAY_REVERSE_EVENTS }), { connection, concurrency: 5 }),new Worker('notifications', notify, { connection, concurrency: 5 }), new Worker('reminders', notify, { connection, concurrency: 5 }), new Worker('webhooks', processWebhookJob, { connection, concurrency: 5 }), new Worker('maintenance', maintenance, { connection })];
 for (const worker of workers) {
   worker.on('error', error => logger.error({ message: error.message }, 'Worker error'));
   worker.on('failed', (job, error) => { void (async () => {
@@ -109,7 +88,7 @@ export async function dispatchOutbox() {
   if (dispatching) return; dispatching = true;
   try { const rows = await rawDb.outbox.findMany({ where: { publishedAt: null, availableAt: { lte: new Date() } }, take: 100, orderBy: { createdAt: 'asc' } });
     for (const row of rows) { const queue = z.enum(names).parse(row.queue); const payload = z.record(z.unknown()).parse(row.payload);
-      await queues[queue].add('outbox', { ...payload, tenantId: row.tenantId }, { jobId: row.jobId, ...(payload.kind === 'auth' ? { removeOnComplete: true } : {}) });
+      await queues[queue].add('outbox', { ...payload, tenantId: row.tenantId }, { jobId: row.jobId, ...(queue === 'webhooks' && payload.deliveryId ? { attempts: 8, backoff: { type: 'exponential', delay: 1000 } } : {}), ...(payload.kind === 'auth' ? { removeOnComplete: true } : {}) });
       await rawDb.outbox.update({ where: { id: row.id }, data: { publishedAt: new Date(), ...(payload.kind === 'auth' ? { payload: {} } : {}) } });
     }
   } finally { dispatching = false; }

@@ -35,13 +35,25 @@ it('enumerates all Express routes so a new route needs an isolation fixture', ()
           .map((method) => `${method.toUpperCase()} ${layer.route!.path}`)
       : [],
   );
-  expect(paths.sort()).toEqual([
-    'GET /exports/appointments.csv',
-    'GET /exports/revenue.csv',
-    'GET /exports/revenue.pdf',
-    'GET /health',
-    'GET /invoices/:id/pdf',
-    'GET /ready',
-    'POST /webhooks/billing',
-  ]);
+  expect(paths.sort()).toEqual(
+    [
+      'GET /exports/appointments.csv',
+      'GET /exports/revenue.csv',
+      'GET /exports/revenue.pdf',
+      'GET /health',
+      'GET /invoices/:id/pdf',
+      'GET /ready',
+      'POST /webhooks/billing',
+      'GET /v1/services',
+      'GET /v1/availability',
+      'GET /v1/appointments',
+      'POST /v1/appointments',
+      'PATCH /v1/appointments/:id',
+      'GET /v1/docs',
+      'GET /v1/openapi.json',
+      'GET /v1/docs/swagger-ui.css',
+      'GET /v1/docs/swagger-ui-bundle.js',
+      'GET /v1/docs/init.js',
+    ].sort(),
+  );
 });

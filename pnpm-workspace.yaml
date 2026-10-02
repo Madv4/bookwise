@@ -9,6 +9,7 @@ allowBuilds:
   sharp: true
   '@tailwindcss/oxide': true
   msgpackr-extract: true
+  '@scarf/scarf': false
 
 minimumReleaseAgeExclude:
   - '@next/env@15.5.27'
@@ -33,4 +34,3 @@ overrides:
   postcss: 8.5.28
   sharp: 0.35.5
   '@auth/core': 0.41.3
-

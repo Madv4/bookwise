@@ -31,6 +31,7 @@ export const envSchema = z
     LOG_LEVEL: z
       .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'])
       .default('info'),
+    WEBHOOK_ALLOWED_ORIGINS: z.string().default('http://localhost:4010,http://127.0.0.1:4010'),
     UPLOAD_DIR: z.string().min(1).default('./uploads'),
     GATEWAY_DUPLICATE_EVENTS: flag,
     GATEWAY_REVERSE_EVENTS: flag,
