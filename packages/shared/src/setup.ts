@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { idSchema, serviceInputSchema, timezoneSchema, wallTimeSchema } from './schemas.js';
-export const serviceSchema = serviceInputSchema.extend({
+export const serviceSchema = serviceInputSchema.strip().extend({
   id: idSchema,
   tenantId: idSchema,
   description: z.string().nullable(),
@@ -110,7 +110,9 @@ export const settingsInputSchema = z
     autoInvoiceOnComplete: z.boolean(),
   })
   .strict();
-export const settingsSchema = settingsInputSchema.extend({ id: idSchema, slug: z.string() });
+export const settingsSchema = settingsInputSchema
+  .strip()
+  .extend({ id: idSchema, slug: z.string() });
 export function pageSchema<T extends z.ZodTypeAny>(item: T) {
   return z.object({ items: z.array(item), nextCursor: idSchema.nullable() });
 }

@@ -1,3 +1,4 @@
+import { retryTransaction, transactionOptions } from '../../transactions.js';
 import type { TenantDb, Prisma } from '@bookwise/db';
 import {
   can,
@@ -56,39 +57,50 @@ export async function recordPayment(
   actor: Actor,
   input: z.infer<typeof invoicePaymentSchema>,
 ) {
-  return db.$transaction(async (tx) => {
-    const invoice = await tx.invoice.findFirst({
-      where: { id: input.id, ...invoiceVisibility(actor) },
-      include: { appointment: true },
-    });
-    if (!invoice) throw new NotFoundError();
-    if (!can(actor, 'invoice:pay', invoice.appointment)) throw new ForbiddenError();
-    if (invoice.status === 'PAID' && invoice.paymentMethod === input.method) return invoice;
-    if (invoice.status !== 'ISSUED')
-      throw new ConflictError('INVOICE_STATE', 'Only an issued invoice can be marked paid');
-    const changed = await tx.invoice.updateMany({
-      where: { id: input.id, status: 'ISSUED' },
-      data: { status: 'PAID', paidAt: new Date(), paymentMethod: input.method },
-    });
-    if (!changed.count) {
-      const current = await tx.invoice.findUnique({ where: { id: input.id } });
-      if (current?.status === 'PAID' && current.paymentMethod === input.method) return current;
-      throw new ConflictError('INVOICE_STATE', 'This invoice was changed; refresh and try again');
-    }
-    await tx.auditLog.create({
-      data: {
-        tenantId: actor.tenantId,
-        actorMembershipId: actor.id,
-        action: 'invoice.payment-recorded',
-        entityType: 'Invoice',
-        entityId: input.id,
-        metadata: {
-          method: input.method,
-          totalMinor: invoice.totalMinor,
-          currency: invoice.currency,
-        },
-      },
-    });
-    return tx.invoice.findUniqueOrThrow({ where: { id: input.id } });
-  });
+  return retryTransaction(
+    () =>
+      db.$transaction(async (tx) => {
+        const invoice = await tx.invoice.findFirst({
+          where: { id: input.id, ...invoiceVisibility(actor) },
+          include: { appointment: true },
+        });
+        if (!invoice) throw new NotFoundError();
+        if (!can(actor, 'invoice:pay', invoice.appointment)) throw new ForbiddenError();
+        if (invoice.status === 'PAID' && invoice.paymentMethod === input.method) return invoice;
+        if (invoice.status !== 'ISSUED')
+          throw new ConflictError('INVOICE_STATE', 'Only an issued invoice can be marked paid');
+        const changed = await tx.invoice.updateMany({
+          where: { id: input.id, status: 'ISSUED' },
+          data: { status: 'PAID', paidAt: new Date(), paymentMethod: input.method },
+        });
+        if (!changed.count) {
+          const current = await tx.invoice.findUnique({ where: { id: input.id } });
+          if (current?.status === 'PAID' && current.paymentMethod === input.method) return current;
+          throw new ConflictError(
+            'INVOICE_STATE',
+            'This invoice was changed; refresh and try again',
+          );
+        }
+        await tx.auditLog.create({
+          data: {
+            tenantId: actor.tenantId,
+            actorMembershipId: actor.id,
+            action: 'invoice.payment-recorded',
+            entityType: 'Invoice',
+            entityId: input.id,
+            metadata: {
+              method: input.method,
+              totalMinor: invoice.totalMinor,
+              currency: invoice.currency,
+            },
+          },
+        });
+        return tx.invoice.findUniqueOrThrow({ where: { id: input.id } });
+      }, transactionOptions),
+    () =>
+      new ConflictError(
+        'INVOICE_STATE',
+        'Payment could not be recorded due to concurrent changes. Please retry.',
+      ),
+  );
 }

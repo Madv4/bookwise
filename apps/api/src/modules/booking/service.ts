@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
-import { Prisma, type TenantDb } from '@bookwise/db';
+import { type TenantDb } from '@bookwise/db';
 import {
   ConflictError,
   NotFoundError,
@@ -14,6 +14,8 @@ import {
   type availabilityInputSchema,
 } from '@bookwise/shared';
 import { z } from 'zod';
+import { retryTransaction, transactionOptions } from '../../transactions.js';
+export { retryTransaction } from '../../transactions.js';
 import { env, logger, redis } from '../../config.js';
 import { getSlotsForDate, chooseStaff, type StaffAvailability } from './engine.js';
 type Tx = Omit<TenantDb, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>;
@@ -145,40 +147,6 @@ export async function available(
   }
   return result;
 }
-export async function retryTransaction<T>(run: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      return await run();
-    } catch (error) {
-      if (error instanceof Error && /appointment_no_overlap|23P01/.test(error.message))
-        throw new ConflictError(
-          'SLOT_TAKEN',
-          'This time is no longer available. Please choose another.',
-        );
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034' &&
-        attempt < 2
-      ) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 15 + Math.floor(Math.random() * 30) * (attempt + 1)),
-        );
-        continue;
-      }
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2004' || error.code === 'P2034') &&
-        /appointment_no_overlap|23P01|write conflict|deadlock/i.test(error.message)
-      )
-        throw new ConflictError(
-          'SLOT_TAKEN',
-          'This time is no longer available. Please choose another.',
-        );
-      throw error;
-    }
-  }
-  throw new ConflictError('SLOT_TAKEN');
-}
 export async function invalidateBookings(tenantId: string) {
   try {
     await redis.incr(`availability-version:${tenantId}`);
@@ -308,7 +276,7 @@ export async function createBooking(
         });
         return row;
       },
-      { isolationLevel: 'Serializable' },
+      { ...transactionOptions, isolationLevel: 'Serializable' },
     ),
   );
   await invalidateBookings(scope.tenantId);

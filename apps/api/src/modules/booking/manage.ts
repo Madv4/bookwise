@@ -1,3 +1,4 @@
+import { transactionOptions } from '../../transactions.js';
 import { randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
 import { can, ForbiddenError, NotFoundError, ConflictError } from '@bookwise/shared';
@@ -101,7 +102,7 @@ export async function cancelBooking(
         });
         return row;
       },
-      { isolationLevel: 'Serializable' },
+      { ...transactionOptions, isolationLevel: 'Serializable' },
     ),
   );
   await invalidateBookings(scope.tenantId);
@@ -174,7 +175,7 @@ export async function rescheduleBooking(
         });
         return row;
       },
-      { isolationLevel: 'Serializable' },
+      { ...transactionOptions, isolationLevel: 'Serializable' },
     ),
   );
   await invalidateBookings(scope.tenantId);
@@ -236,7 +237,7 @@ export async function changeStatus(scope: BookingScope, id: string, status: Appo
         });
         return row;
       },
-      { isolationLevel: 'Serializable' },
+      { ...transactionOptions, isolationLevel: 'Serializable' },
     ),
   );
   await invalidateBookings(scope.tenantId);

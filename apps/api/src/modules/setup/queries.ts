@@ -45,7 +45,16 @@ export async function getSchedule({ db, actor }: Scope, staffProfileId: string) 
       orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
     }),
   ]);
-  return { hours, breaks };
+  const shiftDto = ({
+    weekday,
+    startTime,
+    endTime,
+  }: {
+    weekday: number;
+    startTime: string;
+    endTime: string;
+  }) => ({ weekday, startTime, endTime });
+  return { hours: hours.map(shiftDto), breaks: breaks.map(shiftDto) };
 }
 export async function listTimeOff({ db, actor }: Scope, input: PageInput) {
   if (actor.role === 'CUSTOMER') throw new ForbiddenError();

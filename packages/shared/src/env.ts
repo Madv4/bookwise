@@ -9,7 +9,9 @@ export const envSchema = z
     DATABASE_URL: z
       .string()
       .url()
-      .default('postgresql://bookwise:bookwise@localhost:5432/bookwise?schema=public'),
+      .default(
+        'postgresql://bookwise:bookwise@localhost:5432/bookwise?schema=public&connection_limit=20&pool_timeout=20',
+      ),
     REDIS_URL: z.string().url().default('redis://localhost:6379'),
     AUTH_SECRET: z
       .string()
