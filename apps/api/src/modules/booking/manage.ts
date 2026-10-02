@@ -1,3 +1,4 @@
+import { assertStaffWritable } from '@bookwise/db';
 import { transactionOptions } from '../../transactions.js';
 import { randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
@@ -121,6 +122,7 @@ export async function rescheduleBooking(
         const appointment = await tx.appointment.findUnique({ where: { id } });
         if (!appointment) throw new NotFoundError();
         authorize(scope, appointment, 'appointment:reschedule', token);
+        await assertStaffWritable(tx, scope.tenantId, appointment.staffProfileId);
         if (!['PENDING', 'CONFIRMED'].includes(appointment.status))
           throw new ConflictError('INVALID_TRANSITION', 'Only active bookings can be moved');
         const tenant = await tx.tenant.findUnique({ where: { id: scope.tenantId } });
@@ -190,6 +192,7 @@ export async function changeStatus(scope: BookingScope, id: string, status: Appo
         const appointment = await tx.appointment.findUnique({ where: { id } });
         if (!appointment) throw new NotFoundError();
         authorize(scope, appointment, 'appointment:status');
+        await assertStaffWritable(tx, scope.tenantId, appointment.staffProfileId);
         transition(appointment.status, status);
         const tenant = await tx.tenant.findUnique({ where: { id: scope.tenantId } });
         if (!tenant) throw new NotFoundError();

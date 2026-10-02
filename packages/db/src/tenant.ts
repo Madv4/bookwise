@@ -32,6 +32,18 @@ export function scopeArgs(
   if (!model) throw new ForbiddenError(); // Raw SQL is never available to ordinary services.
   const args = { ...(input as Record<string, unknown>) };
   if (!ownedModels.has(model)) {
+    // Plans are a public, immutable catalog for tenant-scoped callers.
+    if (model === 'Plan' && reads.has(operation)) {
+      // A global catalog read must never include its cross-tenant subscription relation.
+      for (const value of [args.include, args.select]) {
+        if (
+          value &&
+          Object.keys(value).some((key) => key === '_count' || relations.get(model)?.has(key))
+        )
+          throw new ForbiddenError();
+      }
+      return args;
+    }
     if (model !== 'Tenant' || (!reads.has(operation) && operation !== 'update'))
       throw new ForbiddenError();
     args.where = { id: tenantId, AND: args.where ?? {} };

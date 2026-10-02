@@ -1,3 +1,4 @@
+import { billingRouter } from './modules/billing/router.js';
 import { router } from './trpc.js';
 import { authRouter } from './modules/auth/router.js';
 import {
@@ -18,5 +19,6 @@ export const appRouter = router({
   appointment: appointmentRouter,
   invoice: invoiceRouter,
   analytics: analyticsRouter,
+  billing: billingRouter,
 });
 export type AppRouter = typeof appRouter;

@@ -1,3 +1,4 @@
+import { registerBillingWebhook } from './modules/billing/webhook.js';
 import { randomUUID } from 'node:crypto';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
@@ -48,6 +49,7 @@ export function createApp(): express.Express {
     const ready = checks.every((check) => check.status === 'fulfilled');
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
   });
+  registerBillingWebhook(app);
   app.use(express.json({ limit: '256kb' }));
   registerInvoiceDownload(app);
   registerReportExports(app);

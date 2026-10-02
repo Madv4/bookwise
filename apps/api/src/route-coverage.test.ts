@@ -42,5 +42,6 @@ it('enumerates all Express routes so a new route needs an isolation fixture', ()
     'GET /health',
     'GET /invoices/:id/pdf',
     'GET /ready',
+    'POST /webhooks/billing',
   ]);
 });

@@ -3,3 +3,6 @@ import { PrismaClient } from '@prisma/client';
 export const rawDb = new PrismaClient();
 export { Prisma } from '@prisma/client';
 export { getTenantDb, type TenantDb } from './tenant.js';
+
+export * from './plans.js';
+export * from './gateway-signature.js';

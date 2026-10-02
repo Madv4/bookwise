@@ -70,3 +70,14 @@ describe('tenant query boundary', () => {
     expect(() => scopeArgs(undefined, '$queryRaw', {}, 'mine')).toThrow();
   });
 });
+
+it('allows flat catalog reads but never catalog writes or cross-tenant plan relations', () => {
+  expect(scopeArgs('Plan', 'findMany', {}, 'mine')).toEqual({});
+  expect(() =>
+    scopeArgs('Plan', 'update', { where: { key: 'FREE' }, data: { limits: {} } }, 'mine'),
+  ).toThrow();
+  expect(() =>
+    scopeArgs('Plan', 'findMany', { include: { subscriptions: true } }, 'mine'),
+  ).toThrow();
+  expect(() => scopeArgs('Plan', 'findMany', { select: { _count: true } }, 'mine')).toThrow();
+});

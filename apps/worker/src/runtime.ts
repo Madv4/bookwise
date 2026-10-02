@@ -1,9 +1,10 @@
+import { deliverGatewayEvents, expireSubscriptions } from './gateway.js';
 import { createHmac, createHash } from 'node:crypto';
 import { Queue, Worker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import nodemailer from 'nodemailer';
 import { pino } from 'pino';
-import { rawDb } from '@bookwise/db';
+import { rawDb, planAccess } from '@bookwise/db';
 import { readEnv, idSchema } from '@bookwise/shared';
 import { z } from 'zod';
 import { appointmentEmail, calendarFile, escapeHtml, reminderSchedule } from './templates.js';
@@ -68,6 +69,7 @@ async function notify(job: Job) {
 }
 async function webhooks(job: Job) {
   const data = baseJob.extend({ event: z.string(), appointmentId: idSchema.optional(), deliveryId: idSchema.optional() }).parse(job.data);
+  if (!(await planAccess(rawDb, data.tenantId)).limits.webhooks) return;
   if (!data.deliveryId) {
     const endpoints = await rawDb.webhookEndpoint.findMany({ where: { tenantId: data.tenantId, isActive: true, events: { has: data.event } } });
     const appointment = data.appointmentId ? await rawDb.appointment.findFirst({ where: { id: data.appointmentId, tenantId: data.tenantId }, select: { id: true, startsAt: true, endsAt: true, status: true, serviceId: true, staffProfileId: true } }) : null;
@@ -91,9 +93,9 @@ async function maintenance(job: Job) {
   const data = z.object({ kind: z.enum(['invalidate', 'remove-reminders', 'expire']), tenantId: idSchema.optional(), appointmentId: idSchema.optional() }).parse(job.data);
   if (data.kind === 'remove-reminders' && data.appointmentId) await removeReminders(data.appointmentId);
   if (data.kind === 'invalidate' && data.tenantId) { await cache.incr(`availability-version:${data.tenantId}`); await cache.incr(`analytics-version:${data.tenantId}`); }
-  if (data.kind === 'expire') await rawDb.subscription.updateMany({ where: { planKey: 'PRO', currentPeriodEnd: { lt: new Date(Date.now() - env.SUBSCRIPTION_GRACE_HOURS * 3600000) } }, data: { planKey: 'FREE', status: 'EXPIRED' } });
+  if (data.kind === 'expire') await expireSubscriptions(env.SUBSCRIPTION_GRACE_HOURS);
 }
-export const workers = [new Worker('notifications', notify, { connection, concurrency: 5 }), new Worker('reminders', notify, { connection, concurrency: 5 }), new Worker('webhooks', webhooks, { connection, concurrency: 5 }), new Worker('maintenance', maintenance, { connection })];
+export const workers = [new Worker('gateway', job => deliverGatewayEvents(job.data, { apiUrl: env.API_URL, secret: env.GATEWAY_SECRET, duplicate: env.GATEWAY_DUPLICATE_EVENTS, reverse: env.GATEWAY_REVERSE_EVENTS }), { connection, concurrency: 5 }),new Worker('notifications', notify, { connection, concurrency: 5 }), new Worker('reminders', notify, { connection, concurrency: 5 }), new Worker('webhooks', webhooks, { connection, concurrency: 5 }), new Worker('maintenance', maintenance, { connection })];
 for (const worker of workers) {
   worker.on('error', error => logger.error({ message: error.message }, 'Worker error'));
   worker.on('failed', (job, error) => { void (async () => {

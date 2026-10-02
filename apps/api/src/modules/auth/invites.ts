@@ -1,11 +1,6 @@
-import { rawDb } from '@bookwise/db';
+import { rawDb, assertWithinLimit } from '@bookwise/db';
 import { invalidateAnalytics } from '../analytics/cache.js';
-import {
-  ForbiddenError,
-  PlanLimitError,
-  UnauthorizedError,
-  planLimitsSchema,
-} from '@bookwise/shared';
+import { ForbiddenError, UnauthorizedError } from '@bookwise/shared';
 import { hash } from 'bcryptjs';
 import { z } from 'zod';
 import { randomToken, tokenHash, signSession } from './crypto.js';
@@ -18,6 +13,12 @@ export async function inviteStaff(actorId: string, tenantId: string, email: stri
       where: { id: actorId, tenantId, role: 'ADMIN', isActive: true },
     });
     if (!actor) throw new ForbiddenError();
+    await assertWithinLimit(
+      tx,
+      tenantId,
+      'staff',
+      (await tx.staffProfile.count({ where: { tenantId, deletedAt: null } })) + 1,
+    );
     const user = await tx.user.upsert({
       where: { email: email.toLowerCase() },
       create: { email: email.toLowerCase(), name },
@@ -73,15 +74,12 @@ export async function acceptInvite(token: string, password: string) {
     const tenantId = invitation.tenantId;
     // Serialize membership allocation so simultaneous invitations cannot exceed the staff limit.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId}, 0))`;
-    const subscription = await tx.subscription.findUnique({
-      where: { tenantId },
-      include: { plan: true },
-    });
-    if (!subscription) throw new ForbiddenError();
-    const limits = planLimitsSchema.parse(subscription.plan.limits);
-    const count = await tx.staffProfile.count({ where: { tenantId, deletedAt: null } });
-    if (limits.staff !== null && count >= limits.staff)
-      throw new PlanLimitError('Your plan does not allow another staff member');
+    await assertWithinLimit(
+      tx,
+      tenantId,
+      'staff',
+      (await tx.staffProfile.count({ where: { tenantId, deletedAt: null } })) + 1,
+    );
     const claimed = await tx.authToken.updateMany({
       where: { id: invitation.id, usedAt: null, expiresAt: { gt: new Date() } },
       data: { usedAt: new Date() },

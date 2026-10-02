@@ -22,6 +22,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <TenantSwitcher token={session.data.accessToken} tenantId={session.data.user.tenantId} />
         <Notifications token={session.data.accessToken} />
         <nav aria-label="Dashboard">
+          {session.data.user.role === 'ADMIN' && (
+            <Link className="mr-4 underline" href="/app/billing">
+              Billing
+            </Link>
+          )}
           <Link className="mr-4 underline" href="/app">
             Calendar
           </Link>

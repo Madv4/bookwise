@@ -1,13 +1,10 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
-import { type TenantDb } from '@bookwise/db';
+import { type TenantDb, assertWithinLimit, writableStaffIds } from '@bookwise/db';
 import {
   ConflictError,
   NotFoundError,
-  PlanLimitError,
   ValidationError,
-  planLimitsSchema,
-  FREE_LIMITS,
   slotSchema,
   bookingInputSchema,
   type Actor,
@@ -45,16 +42,19 @@ export async function loadDay(
     where: { id: serviceId, isActive: true, deletedAt: null },
   });
   if (!service) throw new NotFoundError();
+  const writable = await writableStaffIds(db, tenantId);
   const assigned = await db.staffService.findMany({
     where: {
       serviceId,
+      ...(writable ? { staffProfileId: { in: writable } } : {}),
       ...(staffProfileId === 'ANY' ? {} : { staffProfileId }),
       staff: { isBookable: true, deletedAt: null, membership: { isActive: true } },
     },
     include: { staff: { include: { hours: true, breaks: true } } },
   });
-  if (!assigned.length && staffProfileId !== 'ANY') throw new NotFoundError();
-  const ids = assigned.map((row) => row.staffProfileId);
+  const eligible = assigned.filter((row) => !writable || writable.includes(row.staffProfileId));
+  if (!eligible.length && staffProfileId !== 'ANY') throw new NotFoundError();
+  const ids = eligible.map((row) => row.staffProfileId);
   const [appointments, timeOff] = await Promise.all([
     db.appointment.findMany({
       where: {
@@ -74,7 +74,7 @@ export async function loadDay(
       },
     }),
   ]);
-  const staff: StaffAvailability[] = assigned.map((row) => ({
+  const staff: StaffAvailability[] = eligible.map((row) => ({
     id: row.staffProfileId,
     durationMinutes: row.durationOverrideMinutes ?? service.durationMinutes,
     priceMinor: row.priceOverrideMinor ?? service.priceMinor,
@@ -204,16 +204,6 @@ export async function createBooking(
           },
         });
         const slot = chooseStaff(candidates, data.staff, turn);
-        const subscription = await tx.subscription.findUnique({
-          where: { tenantId: scope.tenantId },
-          include: { plan: true },
-        });
-        const limits =
-          subscription &&
-          ['ACTIVE', 'TRIALING'].includes(subscription.status) &&
-          +subscription.currentPeriodEnd > Date.now()
-            ? planLimitsSchema.parse(subscription.plan.limits)
-            : FREE_LIMITS;
         const periodStart = DateTime.now().setZone(tenant.timezone).startOf('month').toJSDate();
         const usage = await tx.usageCounter.upsert({
           where: {
@@ -231,7 +221,7 @@ export async function createBooking(
           },
           update: { count: { increment: 1 } },
         });
-        if (usage.count > limits.appointments) throw new PlanLimitError();
+        await assertWithinLimit(tx, scope.tenantId, 'appointments', usage.count);
         const id = randomUUID();
         const row = await tx.appointment.create({
           data: {

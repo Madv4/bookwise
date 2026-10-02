@@ -311,6 +311,12 @@ function Dashboard({
           {t.loading}
         </div>
       )}
+      {data?.advancedEnabled === false && (
+        <p className="rounded border bg-amber-50 p-4">
+          Your FREE plan includes basic analytics. Upgrade to PRO in Billing for busiest hours, top
+          services, staff utilization and exports.
+        </p>
+      )}
       {data && (
         <>
           <p>

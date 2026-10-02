@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { TenantDb } from '@bookwise/db';
+import { assertStaffWritable, type TenantDb } from '@bookwise/db';
 import {
   can,
   ForbiddenError,
@@ -80,6 +80,7 @@ export async function saveStaff({ db, actor }: Scope, input: z.infer<typeof staf
   const result = await db.$transaction(async (tx) => {
     if (!(await tx.staffProfile.findFirst({ where: { id, deletedAt: null } })))
       throw new NotFoundError();
+    await assertStaffWritable(tx, actor.tenantId, id);
     const row = await tx.staffProfile.update({ where: { id }, data });
     await tx.auditLog.create({ data: audit(actor, 'staff.updated', 'StaffProfile', id) });
     return row;
@@ -115,6 +116,7 @@ export async function assignService({ db, actor }: Scope, input: z.infer<typeof 
       !(await tx.service.findFirst({ where: { id: data.serviceId, deletedAt: null } }))
     )
       throw new NotFoundError();
+    await assertStaffWritable(tx, actor.tenantId, data.staffProfileId);
     await tx.staffService.upsert({
       where: {
         staffProfileId_serviceId: {
@@ -150,6 +152,7 @@ export async function saveSchedule(
         !(await tx.staffProfile.findFirst({ where: { id: data.staffProfileId, deletedAt: null } }))
       )
         throw new NotFoundError();
+      await assertStaffWritable(tx, actor.tenantId, data.staffProfileId);
       await tx.workingHours.deleteMany({ where: { staffProfileId: data.staffProfileId } });
       await tx.breakTime.deleteMany({ where: { staffProfileId: data.staffProfileId } });
       if (data.hours.length)
@@ -190,6 +193,7 @@ export async function addTimeOff({ db, actor }: Scope, input: z.infer<typeof tim
       !(await tx.staffProfile.findFirst({ where: { id: data.staffProfileId, deletedAt: null } }))
     )
       throw new NotFoundError();
+    if (data.staffProfileId) await assertStaffWritable(tx, actor.tenantId, data.staffProfileId);
     const row = await tx.timeOff.create({
       data: {
         tenantId: actor.tenantId,
@@ -214,6 +218,7 @@ export async function removeTimeOff({ db, actor }: Scope, id: string) {
       !can(actor, 'hours:manage', { tenantId: actor.tenantId, staffProfileId: row.staffProfileId })
     )
       throw new ForbiddenError();
+    if (row.staffProfileId) await assertStaffWritable(tx, actor.tenantId, row.staffProfileId);
     await tx.timeOff.delete({ where: { id } });
     await tx.auditLog.create({ data: audit(actor, 'time-off.deleted', 'TimeOff', id) });
   });

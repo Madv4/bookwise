@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import supertest from 'supertest';
-import { rawDb, getTenantDb } from '@bookwise/db';
+import { rawDb, getTenantDb, signGateway } from '@bookwise/db';
 import type { Actor } from '@bookwise/shared';
 import { appRouter } from './router.js';
 import { createApp } from './app.js';
@@ -25,6 +25,20 @@ const cases: Record<
   string,
   { input: unknown; expected?: string; inspect?: (result: unknown) => void }
 > = {
+  'billing.current': { input: {}, inspect: excludesOther },
+  'billing.plans': { input: { limit: 25 }, inspect: excludesOther },
+  'billing.history': { input: { limit: 25 }, inspect: excludesOther },
+  'billing.startCheckout': { input: { tenantId: tenantIds[1] }, expected: 'BAD_REQUEST' },
+  'billing.checkout': { input: { id: services[1], token: 'x'.repeat(43) }, expected: 'NOT_FOUND' },
+  'billing.checkoutAction': {
+    input: { id: services[1], token: 'x'.repeat(43), action: 'success' },
+    expected: 'NOT_FOUND',
+  },
+  'billing.cancel': { input: { id: services[1] }, expected: 'NOT_FOUND' },
+  'billing.advance': {
+    input: { id: services[1], scenario: 'renew', requestId: randomUUID() },
+    expected: 'NOT_FOUND',
+  },
   'analytics.report': {
     input: { from: '2026-01-05', to: '2026-01-06', serviceId: services[1] },
     expected: 'NOT_FOUND',
@@ -283,6 +297,25 @@ beforeAll(async () => {
         currency: 'INR',
       },
     });
+    await rawDb.gatewaySubscription.create({
+      data: {
+        id: services[index]!,
+        tenantId,
+        planKey: 'PRO',
+        checkoutTokenHash: randomUUID(),
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 86400000),
+      },
+    });
+    await rawDb.billingEvent.create({
+      data: {
+        tenantId,
+        providerEventId: randomUUID(),
+        type: `fixture.${tenantId}`,
+        payload: {},
+        processedAt: new Date(),
+      },
+    });
     await rawDb.auditLog.create({
       data: {
         tenantId,
@@ -295,6 +328,8 @@ beforeAll(async () => {
   }
 });
 afterAll(async () => {
+  await rawDb.billingEvent.deleteMany({ where: { tenantId: { in: tenantIds } } });
+  await rawDb.gatewaySubscription.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await rawDb.invoice.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await rawDb.appointment.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await rawDb.auditLog.deleteMany({ where: { tenantId: { in: tenantIds } } });
@@ -437,4 +472,29 @@ it('health routes disclose no tenant records and unknown REST paths fail closed'
   }
   const response = await supertest(app).get(`/v1/appointments/${services[1]}`);
   expect(response.status).toBe(404);
+});
+
+it('POST /webhooks/billing rejects cross-tenant substitution without writes', async () => {
+  const before = await rawDb.billingEvent.count({ where: { tenantId: { in: tenantIds } } });
+  const body = JSON.stringify({
+    id: randomUUID(),
+    tenantId: tenantIds[0],
+    subscriptionId: services[1],
+    type: 'subscription.activated',
+    sequence: 1,
+    planKey: 'PRO',
+    status: 'ACTIVE',
+    cancelAtPeriodEnd: false,
+    currentPeriodStart: new Date().toISOString(),
+    currentPeriodEnd: new Date(Date.now() + 86400000).toISOString(),
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const result = await supertest(createApp())
+    .post('/webhooks/billing')
+    .set('Content-Type', 'application/json')
+    .set('X-BookWise-Timestamp', timestamp)
+    .set('X-BookWise-Signature', signGateway(body, timestamp, env.GATEWAY_SECRET))
+    .send(body);
+  expect(result.status).toBe(404);
+  expect(await rawDb.billingEvent.count({ where: { tenantId: { in: tenantIds } } })).toBe(before);
 });

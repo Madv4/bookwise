@@ -4,11 +4,9 @@ import type { Express, Response } from 'express';
 import { format } from 'fast-csv';
 import PDFDocument from 'pdfkit';
 import { DateTime } from 'luxon';
-import { getTenantDb, type TenantDb } from '@bookwise/db';
+import { getTenantDb, requireFeature, type TenantDb } from '@bookwise/db';
 import {
   reportFilterSchema,
-  planLimitsSchema,
-  PlanLimitError,
   UnauthorizedError,
   ValidationError,
   type AnalyticsReport,
@@ -34,17 +32,7 @@ export function csvCell(value: string) {
     : value;
 }
 async function requireExports(db: TenantDb, actor: Actor) {
-  const subscription = await db.subscription.findUnique({
-    where: { tenantId: actor.tenantId },
-    include: { plan: true },
-  });
-  if (
-    !subscription ||
-    !['ACTIVE', 'TRIALING'].includes(subscription.status) ||
-    +subscription.currentPeriodEnd <= Date.now() ||
-    !planLimitsSchema.parse(subscription.plan.limits).exports
-  )
-    throw new PlanLimitError('Exports require an active plan with exports enabled');
+  await requireFeature(db, actor.tenantId, 'exports');
 }
 async function* appointmentRows(
   db: TenantDb,

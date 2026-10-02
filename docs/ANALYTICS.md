@@ -28,7 +28,7 @@ The dashboard uses TanStack Query, refreshes every five minutes, and supplies te
 
 ## Downloads
 
-All routes require bearer authentication, an active admin membership and a non-expired subscription whose `Plan.limits.exports` is enabled. Existing seeded PRO limits enable exports. No billing checkout or Phase 7 work is introduced here; for local Phase 6 demos, configure the tenant's Subscription to an active PRO plan with a future period end using local Prisma Studio/database administration.
+All routes require bearer authentication, an active admin membership and the centralized exports entitlement. Use Phase 7's simulated checkout in `/app/billing` to activate PRO. Failed renewals retain access during the configured grace period; cancellations and expiry fall back to FREE. FREE retains KPIs, revenue and status reporting; heatmap, top services and utilization are withheld by the API unless advancedAnalytics is enabled. Entitlements are rechecked after reading cached reports, so downgrade cannot expose a cached PRO response.
 
 - `GET /exports/appointments.csv`: selected appointments, UTC/local start time, timezone, status, service/staff/customer display names, currency and quoted price in minor units. No private notes or management tokens.
 - `GET /exports/revenue.csv`: selected paid invoice receipts, UTC/local payment date, currency and subtotal/tax/total in minor units. These rows sum to the report's revenue definition.

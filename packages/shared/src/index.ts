@@ -7,3 +7,4 @@ export * from './setup.js';
 export * from './booking.js';
 export * from './invoice.js';
 export * from './analytics.js';
+export * from './billing.js';

@@ -1,3 +1,4 @@
+import { assertStaffWritable } from '@bookwise/db';
 import { z } from 'zod';
 import {
   appointmentSchema,
@@ -100,6 +101,7 @@ export const appointmentRouter = router({
       const row = await ctx.db.appointment.findUnique({ where: { id: input.id } });
       if (!row) throw new NotFoundError();
       if (!can(ctx.actor, 'appointment:private-note', row)) throw new ForbiddenError();
+      await assertStaffWritable(ctx.db, ctx.actor.tenantId, row.staffProfileId);
       await ctx.db.appointment.update({
         where: { id: input.id },
         data: { privateNotes: input.note },

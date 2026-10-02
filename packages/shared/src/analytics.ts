@@ -50,6 +50,7 @@ export const reportPeriodSchema = z.object({
   ),
 });
 export const analyticsReportSchema = z.object({
+  advancedEnabled: z.boolean().optional(),
   timezone: z.string(),
   currency: z.string(),
   generatedAt: z.string().datetime(),

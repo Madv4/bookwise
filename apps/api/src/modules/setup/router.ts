@@ -1,3 +1,4 @@
+import { writableStaffIds } from '@bookwise/db';
 import { z } from 'zod';
 import {
   idSchema,
@@ -101,10 +102,12 @@ export const staffRouter = router({
     )
     .query(async ({ input }) => {
       const scope = await publicScope(input.slug);
+      const writable = await writableStaffIds(scope.db, scope.tenantId);
       const rows = await scope.db.staffProfile.findMany({
         where: {
           deletedAt: null,
           isBookable: true,
+          ...(writable ? { id: { in: writable } } : {}),
           membership: { isActive: true },
           services: {
             some: { serviceId: input.serviceId, service: { isActive: true, deletedAt: null } },
