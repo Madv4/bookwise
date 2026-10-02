@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { notFound } from 'next/navigation';
+import { PublicBooking, CustomerAccess } from '@/components/public-booking';
+import { apiCall } from '@/lib/api';
+export const dynamic = 'force-dynamic';
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return {
+    title: `Book an appointment · ${slug} · BookWise`,
+    description: 'Choose a service, professional and convenient time for your next appointment.',
+  };
+}
+export default async function BookingPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const schema = z.object({
+    id: z.string().uuid(),
+    name: z.string(),
+    timezone: z.string(),
+    currency: z.string(),
+    address: z.string().nullable(),
+  });
+  let business: z.infer<typeof schema>;
+  try {
+    business = await apiCall('tenant.public', { slug }, schema, undefined, true);
+  } catch {
+    notFound();
+  }
+  return (
+    <main className="mx-auto max-w-5xl px-6 py-16">
+      <PublicBooking slug={slug} business={business} />
+      <CustomerAccess slug={slug} />
+    </main>
+  );
+}

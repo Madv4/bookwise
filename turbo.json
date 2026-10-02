@@ -1,0 +1,55 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": [
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "SYSTEMROOT",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "DATABASE_URL",
+    "AUTH_SECRET",
+    "GATEWAY_SECRET",
+    "REDIS_URL",
+    "WEB_URL",
+    "API_URL",
+    "API_PORT",
+    "WORKER_PORT",
+    "AUTH_URL",
+    "AUTH_TRUST_HOST",
+    "NEXT_PUBLIC_API_URL",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "MAIL_FROM",
+    "LOG_LEVEL",
+    "UPLOAD_DIR",
+    "GATEWAY_DUPLICATE_EVENTS",
+    "GATEWAY_REVERSE_EVENTS",
+    "SUBSCRIPTION_GRACE_HOURS"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "^build"
+      ]
+    }
+  }
+}

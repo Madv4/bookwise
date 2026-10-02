@@ -1,0 +1,42 @@
+{
+  "name": "bookwise",
+  "private": true,
+  "packageManager": "pnpm@11.19.0",
+  "scripts": {
+    "dev": "dotenv -e .env -- turbo dev",
+    "build": "turbo build",
+    "lint": "eslint .",
+    "typecheck": "turbo typecheck && tsc -p tsconfig.tests.json",
+    "test": "vitest run --configLoader runner",
+    "test:integration": "dotenv -e .env -- vitest run --configLoader runner --config vitest.integration.config.ts",
+    "db:generate": "pnpm --filter @bookwise/db generate",
+    "db:migrate": "dotenv -e .env -- pnpm --filter @bookwise/db migrate",
+    "db:seed": "pnpm --filter @bookwise/shared build && dotenv -e .env -- pnpm --filter @bookwise/db seed",
+    "format": "prettier --write .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.8.1",
+    "@commitlint/config-conventional": "19.8.1",
+    "@eslint/js": "9.27.0",
+    "@types/node": "22.15.21",
+    "dotenv-cli": "8.0.0",
+    "eslint": "9.27.0",
+    "fast-check": "4.1.1",
+    "husky": "9.1.7",
+    "lint-staged": "16.1.0",
+    "prettier": "3.5.3",
+    "tsx": "4.19.4",
+    "turbo": "2.11.6",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.32.1",
+    "vitest": "4.1.11"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml}": "prettier --write"
+  }
+}

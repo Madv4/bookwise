@@ -1,0 +1,26 @@
+{
+  "name": "@bookwise/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@bookwise/shared": "workspace:*",
+    "@bookwise/db": "workspace:*",
+    "bullmq": "5.81.5",
+    "ioredis": "5.6.1",
+    "nodemailer": "10.0.13",
+    "pino": "9.7.0",
+    "zod": "3.24.4",
+    "luxon": "3.6.1"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "6.4.17",
+    "@types/luxon": "3.6.2"
+  }
+}

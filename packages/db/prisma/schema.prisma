@@ -1,0 +1,618 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  OTHER
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+}
+
+enum ReminderType {
+  CONFIRMATION
+  REMINDER_24H
+  REMINDER_2H
+  CANCELLATION
+  RESCHEDULE
+}
+
+enum ReminderStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum PlanKey {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum UsageMetric {
+  APPOINTMENTS_CREATED
+  API_REQUESTS
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  MAGIC_LINK
+  STAFF_INVITE
+}
+
+model User {
+  id              String       @id @default(uuid()) @db.Uuid
+  email           String       @unique
+  name            String
+  phone           String?
+  passwordHash    String?
+  emailVerifiedAt DateTime?    @db.Timestamptz(3)
+  memberships     Membership[]
+  tokens          AuthToken[]
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+}
+
+model Tenant {
+  id                      String                @id @default(uuid()) @db.Uuid
+  name                    String
+  slug                    String                @unique
+  timezone                String                @default("Asia/Kolkata")
+  currency                String                @default("INR")
+  businessType            String
+  logoUrl                 String?
+  address                 String?
+  phone                   String?
+  bookingLeadTimeMinutes  Int                   @default(60)
+  maxAdvanceBookingDays   Int                   @default(60)
+  cancellationWindowHours Int                   @default(24)
+  slotIntervalMinutes     Int                   @default(15)
+  autoConfirm             Boolean               @default(true)
+  autoInvoiceOnComplete   Boolean               @default(true)
+  deletedAt               DateTime?             @db.Timestamptz(3)
+  memberships             Membership[]
+  createdAt               DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime              @updatedAt @db.Timestamptz(3)
+  staffProfileRows        StaffProfile[]
+  serviceRows             Service[]
+  staffServiceRows        StaffService[]
+  workingHoursRows        WorkingHours[]
+  breakTimeRows           BreakTime[]
+  timeOffRows             TimeOff[]
+  appointmentRows         Appointment[]
+  invoiceRows             Invoice[]
+  invoiceCounterRows      InvoiceCounter[]
+  reminderLogRows         ReminderLog[]
+  notificationRows        Notification[]
+  subscriptionRows        Subscription[]
+  gatewaySubscriptionRows GatewaySubscription[]
+  gatewayPaymentRows      GatewayPayment[]
+  gatewayEventRows        GatewayEvent[]
+  billingEventRows        BillingEvent[]
+  apiKeyRows              ApiKey[]
+  webhookEndpointRows     WebhookEndpoint[]
+  webhookDeliveryRows     WebhookDelivery[]
+  auditLogRows            AuditLog[]
+  usageCounterRows        UsageCounter[]
+  authTokenRows           AuthToken[]
+  outboxRows              Outbox[]
+}
+
+model Membership {
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @db.Uuid
+  userId        String         @db.Uuid
+  user          User           @relation(fields: [userId], references: [id])
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  role          Role
+  isActive      Boolean        @default(true)
+  staff         StaffProfile?
+  appointments  Appointment[]
+  notifications Notification[]
+  apiKeys       ApiKey[]
+  auditLogs     AuditLog[]
+  customerNotes String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, tenantId])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model StaffProfile {
+  id              String         @id @default(uuid()) @db.Uuid
+  tenantId        String         @db.Uuid
+  membershipId    String         @unique @db.Uuid
+  membership      Membership     @relation(fields: [tenantId, membershipId], references: [tenantId, id])
+  displayName     String
+  bio             String?
+  color           String         @default("#0d9488")
+  isBookable      Boolean        @default(true)
+  canEditOwnHours Boolean        @default(false)
+  deletedAt       DateTime?      @db.Timestamptz(3)
+  services        StaffService[]
+  hours           WorkingHours[]
+  breaks          BreakTime[]
+  timeOff         TimeOff[]
+  appointments    Appointment[]
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, membershipId])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model Service {
+  id                  String         @id @default(uuid()) @db.Uuid
+  tenantId            String         @db.Uuid
+  name                String
+  description         String?
+  durationMinutes     Int
+  bufferBeforeMinutes Int            @default(0)
+  bufferAfterMinutes  Int            @default(0)
+  priceMinor          Int
+  currency            String         @default("INR")
+  isActive            Boolean        @default(true)
+  deletedAt           DateTime?      @db.Timestamptz(3)
+  staff               StaffService[]
+  appointments        Appointment[]
+  createdAt           DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @db.Timestamptz(3)
+  tenant              Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model StaffService {
+  id                      String       @unique @default(uuid()) @db.Uuid
+  tenantId                String       @db.Uuid
+  staffProfileId          String       @db.Uuid
+  serviceId               String       @db.Uuid
+  staff                   StaffProfile @relation(fields: [tenantId, staffProfileId], references: [tenantId, id])
+  service                 Service      @relation(fields: [tenantId, serviceId], references: [tenantId, id])
+  priceOverrideMinor      Int?
+  durationOverrideMinutes Int?
+  createdAt               DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime     @updatedAt @db.Timestamptz(3)
+  tenant                  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([staffProfileId, serviceId])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model WorkingHours {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  staffProfileId String       @db.Uuid
+  staff          StaffProfile @relation(fields: [tenantId, staffProfileId], references: [tenantId, id])
+  weekday        Int
+  startTime      String       @db.VarChar(5)
+  endTime        String       @db.VarChar(5)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, staffProfileId, weekday])
+  @@index([tenantId])
+}
+
+model BreakTime {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  staffProfileId String       @db.Uuid
+  staff          StaffProfile @relation(fields: [tenantId, staffProfileId], references: [tenantId, id])
+  weekday        Int
+  startTime      String       @db.VarChar(5)
+  endTime        String       @db.VarChar(5)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, staffProfileId, weekday])
+  @@index([tenantId])
+}
+
+model TimeOff {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  staffProfileId String?       @db.Uuid
+  staff          StaffProfile? @relation(fields: [tenantId, staffProfileId], references: [tenantId, id])
+  startsAt       DateTime      @db.Timestamptz(3)
+  endsAt         DateTime      @db.Timestamptz(3)
+  reason         String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, startsAt])
+  @@index([tenantId])
+}
+
+model Appointment {
+  id                   String            @id @default(uuid()) @db.Uuid
+  tenantId             String            @db.Uuid
+  customerMembershipId String?           @db.Uuid
+  customer             Membership?       @relation(fields: [tenantId, customerMembershipId], references: [tenantId, id])
+  guestName            String?
+  guestEmail           String?
+  guestPhone           String?
+  staffProfileId       String            @db.Uuid
+  staff                StaffProfile      @relation(fields: [tenantId, staffProfileId], references: [tenantId, id])
+  serviceId            String            @db.Uuid
+  service              Service           @relation(fields: [tenantId, serviceId], references: [tenantId, id])
+  startsAt             DateTime          @db.Timestamptz(3)
+  endsAt               DateTime          @db.Timestamptz(3)
+  blockStartsAt        DateTime          @db.Timestamptz(3)
+  blockEndsAt          DateTime          @db.Timestamptz(3)
+  status               AppointmentStatus @default(CONFIRMED)
+  priceMinor           Int
+  currency             String            @default("INR")
+  serviceName          String            @default("")
+  durationMinutes      Int
+  notes                String?
+  privateNotes         String?
+  cancelledAt          DateTime?         @db.Timestamptz(3)
+  cancelledBy          String?           @db.Uuid
+  cancellationReason   String?
+  rescheduledFromId    String?           @db.Uuid
+  publicToken          String            @unique
+  idempotencyKey       String?
+  requestHash          String?
+  invoice              Invoice?
+  reminders            ReminderLog[]
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+  tenant               Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@unique([tenantId, id])
+  @@index([tenantId, startsAt])
+  @@index([tenantId, staffProfileId, startsAt])
+  @@index([tenantId, status])
+  @@index([tenantId])
+}
+
+model Invoice {
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @db.Uuid
+  appointmentId String         @unique @db.Uuid
+  appointment   Appointment    @relation(fields: [tenantId, appointmentId], references: [tenantId, id])
+  number        String
+  subtotalMinor Int
+  taxMinor      Int            @default(0)
+  totalMinor    Int
+  currency      String
+  status        InvoiceStatus  @default(ISSUED)
+  issuedAt      DateTime       @default(now()) @db.Timestamptz(3)
+  paidAt        DateTime?      @db.Timestamptz(3)
+  paymentMethod PaymentMethod?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, appointmentId])
+  @@unique([tenantId, number])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model InvoiceCounter {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  year       Int
+  lastNumber Int      @default(0)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, year])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model ReminderLog {
+  id            String              @id @default(uuid()) @db.Uuid
+  tenantId      String              @db.Uuid
+  appointmentId String              @db.Uuid
+  appointment   Appointment         @relation(fields: [tenantId, appointmentId], references: [tenantId, id])
+  channel       NotificationChannel
+  type          ReminderType
+  status        ReminderStatus      @default(QUEUED)
+  jobId         String              @unique
+  error         String?
+  sentAt        DateTime?           @db.Timestamptz(3)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model Notification {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String     @db.Uuid
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [tenantId, membershipId], references: [tenantId, id])
+  title        String
+  body         String
+  readAt       DateTime?  @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, membershipId, readAt])
+  @@index([tenantId])
+}
+
+model Plan {
+  id            String         @id @default(uuid()) @db.Uuid
+  key           PlanKey        @unique
+  name          String
+  priceMinor    Int
+  interval      String         @default("month")
+  limits        Json
+  subscriptions Subscription[]
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+}
+
+model Subscription {
+  id                    String             @id @default(uuid()) @db.Uuid
+  tenantId              String             @db.Uuid
+  planKey               PlanKey            @default(FREE)
+  plan                  Plan               @relation(fields: [planKey], references: [key])
+  status                SubscriptionStatus @default(ACTIVE)
+  gatewaySubscriptionId String?            @unique @db.Uuid
+  currentPeriodStart    DateTime           @db.Timestamptz(3)
+  currentPeriodEnd      DateTime           @db.Timestamptz(3)
+  cancelAtPeriodEnd     Boolean            @default(false)
+  lastGatewaySequence   Int                @default(0)
+  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
+  tenant                Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model GatewaySubscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  tenantId           String             @db.Uuid
+  planKey            PlanKey
+  status             SubscriptionStatus @default(TRIALING)
+  checkoutTokenHash  String             @unique
+  currentPeriodStart DateTime           @db.Timestamptz(3)
+  currentPeriodEnd   DateTime           @db.Timestamptz(3)
+  sequence           Int                @default(0)
+  cancelAtPeriodEnd  Boolean            @default(false)
+  payments           GatewayPayment[]
+  events             GatewayEvent[]
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model GatewayPayment {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @db.Uuid
+  subscriptionId String              @db.Uuid
+  subscription   GatewaySubscription @relation(fields: [tenantId, subscriptionId], references: [tenantId, id])
+  amountMinor    Int
+  currency       String              @default("INR")
+  status         String
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model GatewayEvent {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @db.Uuid
+  subscriptionId String              @db.Uuid
+  subscription   GatewaySubscription @relation(fields: [tenantId, subscriptionId], references: [tenantId, id])
+  type           String
+  sequence       Int
+  payload        Json
+  deliveredAt    DateTime?           @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, subscriptionId, sequence])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model BillingEvent {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @db.Uuid
+  providerEventId String    @unique
+  type            String
+  payload         Json
+  processedAt     DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model ApiKey {
+  id                    String     @id @default(uuid()) @db.Uuid
+  tenantId              String     @db.Uuid
+  name                  String
+  prefix                String
+  keyHash               String     @unique
+  scopes                String[]
+  lastUsedAt            DateTime?  @db.Timestamptz(3)
+  revokedAt             DateTime?  @db.Timestamptz(3)
+  createdByMembershipId String     @db.Uuid
+  createdBy             Membership @relation(fields: [tenantId, createdByMembershipId], references: [tenantId, id])
+  createdAt             DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime   @updatedAt @db.Timestamptz(3)
+  tenant                Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model WebhookEndpoint {
+  id         String            @id @default(uuid()) @db.Uuid
+  tenantId   String            @db.Uuid
+  url        String
+  secret     String
+  events     String[]
+  isActive   Boolean           @default(true)
+  deliveries WebhookDelivery[]
+  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @db.Timestamptz(3)
+  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model WebhookDelivery {
+  id               String          @id @default(uuid()) @db.Uuid
+  tenantId         String          @db.Uuid
+  endpointId       String          @db.Uuid
+  endpoint         WebhookEndpoint @relation(fields: [tenantId, endpointId], references: [tenantId, id])
+  event            String
+  payload          Json
+  status           String          @default("QUEUED")
+  attempts         Int             @default(0)
+  lastResponseCode Int?
+  nextRetryAt      DateTime?       @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model AuditLog {
+  id                String      @id @default(uuid()) @db.Uuid
+  tenantId          String      @db.Uuid
+  actorMembershipId String?     @db.Uuid
+  actor             Membership? @relation(fields: [tenantId, actorMembershipId], references: [tenantId, id])
+  action            String
+  entityType        String
+  entityId          String
+  metadata          Json
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+  tenant            Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@index([tenantId])
+}
+
+model UsageCounter {
+  id          String      @id @default(uuid()) @db.Uuid
+  tenantId    String      @db.Uuid
+  metric      UsageMetric
+  periodStart DateTime    @db.Timestamptz(3)
+  count       Int         @default(0)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, metric, periodStart])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @db.Uuid
+  user      User          @relation(fields: [userId], references: [id])
+  type      AuthTokenType
+  tokenHash String        @unique
+  tenantId  String?       @db.Uuid
+  payload   Json?
+  expiresAt DateTime      @db.Timestamptz(3)
+  usedAt    DateTime?     @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  tenant    Tenant?       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([tenantId])
+  @@index([userId, type])
+}
+
+model Outbox {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @db.Uuid
+  queue       String
+  jobId       String    @unique
+  payload     Json
+  availableAt DateTime  @default(now()) @db.Timestamptz(3)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([publishedAt, availableAt])
+  @@index([tenantId])
+}

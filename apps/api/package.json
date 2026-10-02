@@ -1,0 +1,39 @@
+{
+  "name": "@bookwise/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@bookwise/shared": "workspace:*",
+    "@bookwise/db": "workspace:*",
+    "@trpc/server": "11.19.0",
+    "express": "5.1.0",
+    "helmet": "8.1.0",
+    "cors": "2.8.5",
+    "pino": "9.7.0",
+    "pino-http": "10.4.0",
+    "ioredis": "5.6.1",
+    "bullmq": "5.81.5",
+    "jose": "6.0.11",
+    "bcryptjs": "3.0.2",
+    "superjson": "2.2.2",
+    "zod": "3.24.4",
+    "luxon": "3.6.1",
+    "pdfkit": "0.16.0",
+    "fast-csv": "5.0.2"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.2",
+    "@types/cors": "2.8.18",
+    "@types/luxon": "3.6.2",
+    "@types/pdfkit": "0.13.8",
+    "supertest": "7.1.1",
+    "@types/supertest": "6.0.3"
+  }
+}
