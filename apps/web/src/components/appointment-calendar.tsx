@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { LoadingState } from '@/components/loading-state';
+import { useEffect, useState, useRef } from 'react';
 import { appointmentSchema, pageSchema } from '@bookwise/shared';
 import { z } from 'zod';
 import { apiCall } from '@/lib/api';
@@ -83,7 +84,7 @@ export function AppointmentCalendar({
               ? 'My calendar'
               : 'Appointments'}
         </h1>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <label>
             <span className="sr-only">Calendar date</span>
             <input
@@ -114,12 +115,13 @@ export function AppointmentCalendar({
       <p role="alert" className="text-red-600">
         {error}
       </p>
-      {loading && (
-        <p role="status" className="animate-pulse py-6">
-          Loading appointments…
-        </p>
+      {loading && <LoadingState />}
+      {error && (
+        <button className="my-3 underline" onClick={() => void load()}>
+          Try again
+        </button>
       )}
-      {!loading && !items.length && (
+      {!loading && !error && !items.length && (
         <p className="rounded-xl border border-dashed p-12 text-center">
           No appointments in this period.
         </p>
@@ -191,9 +193,19 @@ function AppointmentActions({
   token: string;
   updated: () => void;
 }) {
+  const panelRef = useRef<HTMLFormElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   const [panel, setPanel] = useState<'move' | 'cancel' | 'note' | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (panel) {
+      triggerRef.current = document.activeElement as HTMLElement;
+      panelRef.current?.querySelector('input')?.focus();
+    } else {
+      triggerRef.current?.focus();
+    }
+  }, [panel]);
   async function action(
     procedure: string,
     input: unknown,
@@ -271,7 +283,15 @@ function AppointmentActions({
         )}
       </div>
       {panel && (
-        <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-3">
+        <form
+          method="post"
+          ref={panelRef}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setPanel(null);
+          }}
+          onSubmit={submit}
+          className="mt-4 flex flex-wrap items-end gap-3"
+        >
           <label>
             {panel === 'move'
               ? 'New date and time'
@@ -288,6 +308,9 @@ function AppointmentActions({
           </label>
           <button disabled={pending} className="rounded bg-teal-700 px-4 py-2 text-white">
             {pending ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" onClick={() => setPanel(null)} className="underline">
+            Close form
           </button>
         </form>
       )}

@@ -1,6 +1,15 @@
 import superjson from 'superjson';
 import { z } from 'zod';
 import type { ReportFilter } from '@bookwise/shared';
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 const apiUrl = z
   .string()
   .url()
@@ -28,8 +37,9 @@ export async function apiCall<T>(
     const error = z
       .object({ error: z.object({ json: z.object({ message: z.string() }) }) })
       .safeParse(body);
-    throw new Error(
+    throw new ApiError(
       error.success ? error.data.error.json.message : 'The request could not be completed.',
+      response.status,
     );
   }
   const envelope = z.object({ result: z.object({ data: z.unknown() }) }).parse(body);

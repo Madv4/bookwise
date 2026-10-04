@@ -1,4 +1,5 @@
 'use client';
+import { LoadingState } from '@/components/loading-state';
 import { useState } from 'react';
 import {
   QueryClient,
@@ -61,7 +62,7 @@ function Content({ token }: { token: string }) {
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  if (current.isPending) return <p role="status">Loading billing…</p>;
+  if (current.isPending) return <LoadingState />;
   if (current.error || !current.data)
     return <p role="alert">{current.error?.message ?? 'Could not load billing'}</p>;
   const data = current.data;
@@ -99,11 +100,11 @@ function Content({ token }: { token: string }) {
       )}
       <div>
         <h1 className="text-3xl font-semibold">Billing & plans</h1>
-        <p className="mt-2 text-slate-600">
+        <p className="mt-2 text-slate-600 dark:text-slate-300">
           Local simulation. No money is collected and no payment account is required.
         </p>
       </div>
-      <section className="rounded-xl border bg-teal-50 p-6">
+      <section className="rounded-xl border bg-teal-50 p-6 dark:bg-teal-950">
         <h2 className="text-xl font-semibold">{data.planKey} plan</h2>
         <p>Status: {data.status.toLowerCase().replace('_', ' ')}</p>
         {data.currentPeriodEnd && (
@@ -115,7 +116,7 @@ function Content({ token }: { token: string }) {
         {data.planKey === 'PRO' && data.gatewaySubscriptionId && (
           <button
             disabled={action.isPending || data.cancelAtPeriodEnd}
-            className="mt-4 rounded border bg-white px-4 py-2 disabled:opacity-50"
+            className="mt-4 rounded border bg-white dark:bg-slate-900 px-4 py-2 disabled:opacity-50"
             onClick={() => action.mutate('cancel')}
           >
             {data.cancelAtPeriodEnd ? 'Cancellation scheduled' : 'Cancel at period end'}
@@ -132,7 +133,7 @@ function Content({ token }: { token: string }) {
         {meter('API requests this month', data.apiRequests, null)}
       </section>
       {data.readOnlyStaffIds.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-4">
+        <div className="rounded border border-amber-300 bg-amber-50 text-amber-950 p-4">
           <strong>{data.readOnlyStaffIds.length} excess staff profiles are read-only.</strong>
           <p>
             Your earliest staff profiles stay enabled. Upgrade to restore access or deactivate
@@ -200,7 +201,7 @@ function Content({ token }: { token: string }) {
             </button>
           )}
         </div>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           Pages use stable event ID order. Event timestamps show arrival time.
         </p>
       </section>

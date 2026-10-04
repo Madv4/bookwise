@@ -1,4 +1,5 @@
 'use client';
+import { LoadingState } from '@/components/loading-state';
 import { useState } from 'react';
 import {
   QueryClient,
@@ -145,11 +146,12 @@ function Dashboard({
     <section className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">{t.title}</h1>
-        <p className="mt-2 text-slate-500">
+        <p className="mt-2 text-slate-600 dark:text-slate-300">
           {t.subtitle} · {timezone}
         </p>
       </div>
       <form
+        method="post"
         className="space-y-4 rounded-xl border p-5"
         onSubmit={(event) => {
           event.preventDefault();
@@ -306,13 +308,9 @@ function Dashboard({
           </button>
         </p>
       )}
-      {report.isFetching && (
-        <div role="status" className="animate-pulse rounded-xl bg-slate-100 p-10 text-slate-700">
-          {t.loading}
-        </div>
-      )}
+      {report.isFetching && <LoadingState />}
       {data?.advancedEnabled === false && (
-        <p className="rounded border bg-amber-50 p-4">
+        <p className="rounded border bg-amber-50 text-amber-950 p-4">
           Your FREE plan includes basic analytics. Upgrade to PRO in Billing for busiest hours, top
           services, staff utilization and exports.
         </p>
@@ -329,9 +327,9 @@ function Dashboard({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {kpis.map(([label, value, previous]) => (
               <article key={label} className="rounded-xl border p-5">
-                <h2 className="text-sm text-slate-500">{label}</h2>
+                <h2 className="text-sm text-slate-600 dark:text-slate-300">{label}</h2>
                 <p className="my-2 text-2xl font-semibold">{value}</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   {t.previous}: {previous}
                 </p>
               </article>
@@ -347,6 +345,7 @@ function Dashboard({
                   <Tooltip />
                   <Legend />
                   <Line
+                    isAnimationActive={false}
                     type="monotone"
                     dataKey="current"
                     name={t.current}
@@ -354,6 +353,7 @@ function Dashboard({
                     dot={false}
                   />
                   <Line
+                    isAnimationActive={false}
                     type="monotone"
                     dataKey="previous"
                     name={t.compare}
@@ -391,7 +391,7 @@ function Dashboard({
                   <XAxis dataKey="status" tick={{ fontSize: 10 }} />
                   <YAxis allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="count" name={t.count} fill="#0f766e" />
+                  <Bar isAnimationActive={false} dataKey="count" name={t.count} fill="#0f766e" />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-sm">
@@ -404,7 +404,7 @@ function Dashboard({
                   <XAxis type="number" allowDecimals={false} />
                   <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="count" name={t.count} fill="#0f766e" />
+                  <Bar isAnimationActive={false} dataKey="count" name={t.count} fill="#0f766e" />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-sm">
@@ -417,7 +417,12 @@ function Dashboard({
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                   <YAxis domain={[0, 100]} unit="%" />
                   <Tooltip />
-                  <Bar dataKey="percent" name={t.utilization} fill="#a855f7" />
+                  <Bar
+                    isAnimationActive={false}
+                    dataKey="percent"
+                    name={t.utilization}
+                    fill="#a855f7"
+                  />
                 </BarChart>
               </ResponsiveContainer>
               <details>
@@ -499,7 +504,7 @@ function Dashboard({
             ))}
             {downloading && <span role="status">{t.exporting}</span>}
           </div>
-          <div className="space-y-2 text-sm text-slate-500">
+          <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
             <p>{t.notes}</p>
             <p>{t.customersNote}</p>
             <p>{t.capacityNote}</p>

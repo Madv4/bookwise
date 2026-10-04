@@ -1,4 +1,5 @@
 'use client';
+import { LoadingState } from '@/components/loading-state';
 import { useState } from 'react';
 import {
   QueryClient,
@@ -61,7 +62,7 @@ function InvoiceList({ token, role }: { token: string; role: Role }) {
   return (
     <section>
       <h1 className="text-3xl font-bold">Invoices</h1>
-      <p className="my-3 text-slate-500">
+      <p className="my-3 text-slate-600 dark:text-slate-300">
         {role === 'CUSTOMER'
           ? 'Your appointment invoices and payment receipts.'
           : 'Record payments received by your business. No online payment is collected here.'}
@@ -109,11 +110,7 @@ function InvoiceList({ token, role }: { token: string; role: Role }) {
           </button>
         </p>
       )}
-      {loading && (
-        <p role="status" className="animate-pulse py-6">
-          Loading invoices…
-        </p>
-      )}
+      {loading && <LoadingState />}
       {!loading && !error && !rows.length && (
         <p className="rounded border p-8">No invoices match this filter.</p>
       )}
@@ -128,7 +125,7 @@ function InvoiceList({ token, role }: { token: string; role: Role }) {
               <p className="my-1">
                 {money(row)} · {row.status}
               </p>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
                 Issued {row.issuedAt.toLocaleDateString()}
                 {row.paymentMethod ? ` · ${row.paymentMethod}` : ''}
               </p>

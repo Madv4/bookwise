@@ -1,8 +1,9 @@
+import { symbols } from 'pino';
 import request from 'supertest';
-import { afterAll, expect, it } from 'vitest';
+import { afterAll, expect, it, vi } from 'vitest';
 import { rawDb } from '@bookwise/db';
 import { createApp } from './app.js';
-import { redis } from './config.js';
+import { redis, logger } from './config.js';
 const app = createApp();
 it('requires authentication for invoice PDFs before accessing infrastructure', async () => {
   const response = await request(app).get('/invoices/00000000-0000-4000-8000-000000000001/pdf');
@@ -38,4 +39,22 @@ it('rejects malformed JSON as client input without exposing the parser error', a
   expect(response.status).toBe(400);
   expect(response.body.error.code).toBe('VALIDATION_ERROR');
   expect(JSON.stringify(response.body)).not.toContain('SyntaxError');
+});
+
+it('does not log submitted secrets embedded in JSON parser failures', async () => {
+  const stream = (logger as unknown as Record<symbol, { write: (value: string) => void }>)[
+    symbols.streamSym
+  ]!;
+  const logged = vi.spyOn(stream, 'write');
+  try {
+    await request(app)
+      .post('/trpc/auth.login')
+      .set('Content-Type', 'application/json')
+      .send('{"password":"never-log-this-secret",broken');
+    expect(logged).toHaveBeenCalled();
+    const errors = logged.mock.calls.flat().join(' ');
+    expect(errors).not.toContain('never-log-this-secret');
+  } finally {
+    logged.mockRestore();
+  }
 });

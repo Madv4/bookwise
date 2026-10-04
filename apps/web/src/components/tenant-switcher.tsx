@@ -23,6 +23,15 @@ export function TenantSwitcher({ token, tenantId }: { token: string; tenantId: s
       active = false;
     };
   }, [token]);
+  async function logout() {
+    try {
+      await signOut({ redirect: false });
+      // Keep the browser's current origin, including local IP/hostname and port.
+      window.location.assign('/login');
+    } catch {
+      setError('Could not sign out. Please try again.');
+    }
+  }
   async function change(id: string) {
     try {
       const result = await apiCall(
@@ -39,7 +48,7 @@ export function TenantSwitcher({ token, tenantId }: { token: string; tenantId: s
     }
   }
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex max-w-full flex-wrap items-center gap-4">
       <label className="sr-only" htmlFor="tenant-switch">
         Active business
       </label>
@@ -49,13 +58,18 @@ export function TenantSwitcher({ token, tenantId }: { token: string; tenantId: s
         onChange={(event) => void change(event.target.value)}
         className="rounded border p-2"
       >
+        {!items.length && (
+          <option value={tenantId}>
+            {error ? 'Businesses unavailable' : 'Loading businesses…'}
+          </option>
+        )}
         {items.map((item) => (
           <option key={item.tenantId} value={item.tenantId}>
             {item.name} · {item.role}
           </option>
         ))}
       </select>
-      <button onClick={() => void signOut({ callbackUrl: '/login' })} className="text-sm underline">
+      <button onClick={() => void logout()} className="text-sm underline">
         Sign out
       </button>
       <span role="alert">{error}</span>

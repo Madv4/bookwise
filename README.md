@@ -1,6 +1,6 @@
 # BookWise
 
-A local, multi-tenant appointment and billing SaaS for service businesses. **Implementation in progress; not yet an end-to-end application.** See docs/DECISIONS.md for verification status.
+A local, multi-tenant appointment and billing SaaS for service businesses. Appointments, invoices, analytics, simulated billing and a scoped developer API run entirely on localhost. See docs/DECISIONS.md for verification status.
 
 ## Local infrastructure
 
@@ -64,3 +64,35 @@ The gateway writes its own subscriptions/payments/events and a durable outbox tr
 ADMINs on PRO can open `/app/developers` to create scoped API keys (shown once, stored hashed), revoke them, configure local webhook endpoints, send test events and inspect/retry deliveries. The REST API at `/v1` reuses booking rules and the per-key Redis limiter. Open `http://localhost:4000/v1/docs` for the generated OpenAPI spec and locally bundled Swagger UI. No CDN, external account or provider is involved.
 
 See [developer setup, API contracts and receiver demo](docs/DEVELOPERS.md). The demo command is `pnpm webhook:receiver` after setting `WEBHOOK_SECRET` to the endpoint secret. It verifies HMAC signatures and prints received events. API and worker must share `WEBHOOK_ALLOWED_ORIGINS`; the defaults permit only the local receiver on port 4010.
+
+## Demo data and Phase 9 browser checks
+
+Run `pnpm db:seed` against the local database. The additive seed creates **Lotus Wellness** and **Studio Indigo**, five staff, six services, 360 historical appointments across approximately six months, and invoices for completed visits. Outcomes include completed, cancelled and no-show. Demo subscriptions start on PRO for chart exploration (one year from first seed); use a new business to demonstrate FREE-to-PRO checkout. Existing demo data/passwords are preserved on reruns, so this is not a reset command.
+
+All demo passwords: **BookWiseDemo123!** (local demonstration only).
+
+| Business       | Admin                     | Staff                                                  | Customer                     | Booking URL                            |
+| -------------- | ------------------------- | ------------------------------------------------------ | ---------------------------- | -------------------------------------- |
+| Lotus Wellness | admin@lotus-wellness.demo | staff1@lotus-wellness.demo, staff2@lotus-wellness.demo | customer@lotus-wellness.demo | http://localhost:3000/b/lotus-wellness |
+| Studio Indigo  | admin@studio-indigo.demo  | staff1@studio-indigo.demo                              | customer@studio-indigo.demo  | http://localhost:3000/b/studio-indigo  |
+
+The landing page links to Lotus Wellness. The theme toggle remembers light/dark mode locally. Slot buttons support Tab, Enter/Space, arrow keys and Home/End. Calendar rescheduling has a keyboard form with Escape to close and focus restored to its trigger.
+
+With PostgreSQL, Redis and Mailpit already running, install the browsers once, then run:
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.cache\playwright"
+pnpm exec playwright install
+pnpm test
+pnpm test:db
+pnpm test:e2e
+pnpm lint
+pnpm typecheck
+pnpm build
+```
+
+On POSIX, use `PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/playwright" pnpm exec playwright install`. The test config uses this local cache by default. E2E builds API/worker, runs the additive demo seed, starts owned processes on web 3100/API 4100/worker 4101 and stops them afterward. It never starts Docker or reuses an unrelated app process. It needs Mailpit HTTP at localhost:8025 and SMTP from .env. Tests create uniquely named e2e-\* businesses in the local DB, retained for inspection. Browser traces/screenshots on failure are in ignored test-results; the report is in playwright-report. These may contain local test credentials; do not publish them.
+
+See [security review](docs/SECURITY.md) for the OWASP mapping and documented limitations. Query-count integration tests instrument actual SQL and assert one query for calendar/list pages at both 1 and 50 rows.
+
+Phase 9 [actual verification output](docs/PHASE9-VERIFICATION.md) records the unit, DB, browser, lint, typecheck and build results, including remaining warnings.

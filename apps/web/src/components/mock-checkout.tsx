@@ -1,4 +1,5 @@
 'use client';
+import { LoadingState } from '@/components/loading-state';
 import Link from 'next/link';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
@@ -37,18 +38,18 @@ function Content({
     onError: (error: Error) => toast.error(error.message),
   });
   return (
-    <main className="mx-auto my-16 max-w-lg space-y-6 rounded-2xl border bg-white p-8 shadow-sm">
+    <main className="mx-auto my-16 max-w-lg space-y-6 rounded-2xl border bg-white p-8 shadow-sm dark:bg-slate-900">
       {notice && (
-        <p role="status" className="rounded bg-slate-100 p-3">
+        <p role="status" className="rounded bg-slate-100 p-3 dark:bg-slate-800">
           {notice}
         </p>
       )}
-      <span className="rounded bg-amber-100 px-3 py-1 text-sm font-semibold">
+      <span className="rounded bg-amber-100 text-amber-950 px-3 py-1 text-sm font-semibold">
         SIMULATED CHECKOUT
       </span>
       <h1 className="text-3xl font-semibold">BookWise PRO</h1>
       <p>This is a local demonstration. No real card details or money are used.</p>
-      {details.isPending && <p role="status">Loading checkout…</p>}
+      {details.isPending && <LoadingState />}
       {details.error && <p role="alert">{details.error.message}</p>}
       {details.data && (
         <>
@@ -78,7 +79,7 @@ function Content({
               ))}
             </div>
           ) : (
-            <p role="status" className="rounded bg-slate-100 p-4">
+            <p role="status" className="rounded bg-slate-100 p-4 dark:bg-slate-800">
               {details.data.status === 'ACTIVE'
                 ? 'Payment simulated successfully.'
                 : 'Checkout ended without payment.'}{' '}

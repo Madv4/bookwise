@@ -1,4 +1,5 @@
 'use client';
+import { LoadingState } from '@/components/loading-state';
 import { useState } from 'react';
 import {
   QueryClient,
@@ -81,6 +82,8 @@ function Editor({
     form.clearErrors();
     const result = schema.safeParse({ ...values, ...extra });
     if (!result.success) {
+      const firstField = result.error.issues[0]?.path.join('.');
+      if (firstField) form.setFocus(firstField);
       for (const issue of result.error.issues)
         form.setError(issue.path.join('.') || 'root', { message: issue.message });
       return;
@@ -88,7 +91,7 @@ function Editor({
     mutation.mutate(result.data);
   }
   return (
-    <form onSubmit={form.handleSubmit(submit)} className="grid gap-5 sm:grid-cols-2">
+    <form method="post" onSubmit={form.handleSubmit(submit)} className="grid gap-5 sm:grid-cols-2">
       {fields.map((field) => (
         <label key={field.name} className="block text-sm font-medium">
           {field.label}
@@ -153,12 +156,7 @@ function RecordList<T extends { id: string }>({
         true,
       ),
   });
-  if (query.isPending)
-    return (
-      <p role="status" className="animate-pulse p-6">
-        {ui.loading}
-      </p>
-    );
+  if (query.isPending) return <LoadingState />;
   if (query.isError)
     return (
       <p role="alert">
@@ -373,7 +371,7 @@ function Assignments({ token }: { token: string }) {
     queryKey: ['service.list', 'options'],
     queryFn: () => apiCall('service.list', { limit: 100 }, pageSchema(serviceSchema), token, true),
   });
-  if (staff.isPending || services.isPending) return <p role="status">{ui.loading}</p>;
+  if (staff.isPending || services.isPending) return <LoadingState />;
   if (staff.isError || services.isError) return <p role="alert">{ui.error}</p>;
   if (!staff.data.items.length || !services.data.items.length)
     return <p>Add a service and staff member before assigning services.</p>;
@@ -409,7 +407,7 @@ function Hours({ token }: { token: string }) {
     queryFn: () => apiCall('staff.list', { limit: 100 }, pageSchema(staffSchema), token, true),
   });
   const [selected, setSelected] = useState('');
-  if (staff.isPending) return <p role="status">{ui.loading}</p>;
+  if (staff.isPending) return <LoadingState />;
   if (staff.isError) return <p role="alert">{ui.error}</p>;
   const id = selected || staff.data.items[0]?.id;
   return (
@@ -438,7 +436,7 @@ function ScheduleEditor({ token, id }: { token: string; id: string }) {
     queryFn: () =>
       apiCall('availability.schedule', { staffProfileId: id }, scheduleSchema, token, true),
   });
-  if (query.isPending) return <p role="status">{ui.loading}</p>;
+  if (query.isPending) return <LoadingState />;
   if (query.isError) return <p role="alert">{ui.error}</p>;
   return <ScheduleRows key={query.dataUpdatedAt} token={token} id={id} initial={query.data} />;
 }
@@ -470,7 +468,7 @@ function ScheduleRows({
     mutation.mutate(parsed.data);
   }
   return (
-    <form onSubmit={submit} className="mt-8 space-y-8">
+    <form method="post" onSubmit={submit} className="mt-8 space-y-8">
       <p className="text-sm opacity-70">
         Times use the business timezone. Add separate rows for split shifts.
       </p>
@@ -619,7 +617,7 @@ function Settings({ token }: { token: string }) {
     queryKey: ['tenant.settings'],
     queryFn: () => apiCall('tenant.settings', {}, settingsSchema, token, true),
   });
-  if (query.isPending) return <p role="status">{ui.loading}</p>;
+  if (query.isPending) return <LoadingState />;
   if (query.isError) return <p role="alert">{ui.error}</p>;
   const fields: Field[] = [
     { name: 'name', label: 'Business name' },

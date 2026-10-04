@@ -15,12 +15,14 @@
     "db:seed": "pnpm --filter @bookwise/shared build && dotenv -e .env -- pnpm --filter @bookwise/db seed",
     "format": "prettier --write .",
     "prepare": "husky",
-    "webhook:receiver": "dotenv -e .env -- tsx scripts/webhook-receiver.ts"
+    "webhook:receiver": "dotenv -e .env -- tsx scripts/webhook-receiver.ts",
+    "test:e2e": "turbo build --filter=@bookwise/api --filter=@bookwise/worker && pnpm db:seed && dotenv -e .env -- playwright test"
   },
   "devDependencies": {
     "@commitlint/cli": "19.8.1",
     "@commitlint/config-conventional": "19.8.1",
     "@eslint/js": "9.27.0",
+    "@playwright/test": "^1.63.0",
     "@types/node": "22.15.21",
     "dotenv-cli": "8.0.0",
     "eslint": "9.27.0",

@@ -1,4 +1,5 @@
 'use client';
+import { useHydrated } from '@/components/use-hydrated';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,6 +8,7 @@ import { z } from 'zod';
 import { signIn } from 'next-auth/react';
 import { apiCall } from '@/lib/api';
 export function SignupForm() {
+  const ready = useHydrated();
   const [error, setError] = useState('');
   const form = useForm<z.input<typeof signupSchema>, unknown, z.output<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
@@ -23,7 +25,7 @@ export function SignupForm() {
     }
   }
   return (
-    <form className="space-y-5" onSubmit={form.handleSubmit(submit)}>
+    <form method="post" className="space-y-5" onSubmit={form.handleSubmit(submit)}>
       {(['name', 'email', 'password', 'businessName', 'slug', 'timezone'] as const).map((field) => (
         <label key={field} className="block">
           {
@@ -37,18 +39,23 @@ export function SignupForm() {
             }[field]
           }
           <input
+            disabled={!ready}
             className="mt-2 w-full rounded border p-3"
             type={field === 'password' ? 'password' : field === 'email' ? 'email' : 'text'}
             autoComplete={field === 'password' ? 'new-password' : undefined}
+            aria-invalid={!!form.formState.errors[field]}
+            aria-describedby={field + '-error'}
             {...form.register(field)}
           />
-          <span className="text-sm text-red-600">{form.formState.errors[field]?.message}</span>
+          <span id={field + '-error'} role="alert" className="text-sm text-red-600">
+            {form.formState.errors[field]?.message}
+          </span>
         </label>
       ))}
       <p role="alert">{error}</p>
       <button
         className="w-full rounded bg-teal-700 p-3 font-semibold text-white"
-        disabled={form.formState.isSubmitting}
+        disabled={!ready || form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? 'Creating your business…' : 'Create free account'}
       </button>

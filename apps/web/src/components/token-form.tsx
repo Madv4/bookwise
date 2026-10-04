@@ -31,7 +31,7 @@ export function TokenForm({ token, type }: { token: string; type: string }) {
     }
   }
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form method="post" onSubmit={submit} className="space-y-6">
       {(type === 'PASSWORD_RESET' || type === 'STAFF_INVITE') && (
         <label className="block">
           {type === 'STAFF_INVITE'

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { notFound } from 'next/navigation';
 import { PublicBooking, CustomerAccess } from '@/components/public-booking';
-import { apiCall } from '@/lib/api';
+import { apiCall, ApiError } from '@/lib/api';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -22,8 +22,9 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
   let business: z.infer<typeof schema>;
   try {
     business = await apiCall('tenant.public', { slug }, schema, undefined, true);
-  } catch {
-    notFound();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
   }
   return (
     <main className="mx-auto max-w-5xl px-6 py-16">

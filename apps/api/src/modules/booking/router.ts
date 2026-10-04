@@ -1,3 +1,4 @@
+import { appointmentListInput, listAppointments } from './list.js';
 import { assertStaffWritable } from '@bookwise/db';
 import { z } from 'zod';
 import {
@@ -11,7 +12,6 @@ import {
   slugSchema,
   idSchema,
   statusSchema,
-  paginationSchema,
   pageSchema,
   can,
   ForbiddenError,
@@ -109,44 +109,9 @@ export const appointmentRouter = router({
       return { ok: true as const };
     }),
   list: tenantProcedure
-    .input(
-      paginationSchema.extend({
-        from: z.string().datetime({ offset: true }).optional(),
-        to: z.string().datetime({ offset: true }).optional(),
-        status: statusSchema.optional(),
-        search: z.string().max(120).optional(),
-        sort: z.enum(['asc', 'desc']).default('asc'),
-      }),
-    )
+    .input(appointmentListInput)
     .output(pageSchema(appointmentSchema))
     .query(async ({ ctx, input }) => {
-      const roleFilter =
-        ctx.actor.role === 'ADMIN'
-          ? {}
-          : ctx.actor.role === 'STAFF'
-            ? { staffProfileId: ctx.actor.staffProfileId ?? '00000000-0000-4000-8000-000000000000' }
-            : { customerMembershipId: ctx.actor.id };
-      const rows = await ctx.db.appointment.findMany({
-        where: {
-          ...roleFilter,
-          ...(input.status ? { status: input.status } : {}),
-          ...(input.from || input.to
-            ? {
-                startsAt: {
-                  ...(input.from ? { gte: new Date(input.from) } : {}),
-                  ...(input.to ? { lt: new Date(input.to) } : {}),
-                },
-              }
-            : {}),
-          ...(input.search
-            ? { guestName: { contains: input.search, mode: 'insensitive' as const } }
-            : {}),
-        },
-        orderBy: [{ startsAt: input.sort }, { id: input.sort }],
-        take: input.limit + 1,
-        ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
-      });
-      const items = rows.slice(0, input.limit);
-      return { items, nextCursor: rows.length > input.limit ? items.at(-1)!.id : null };
+      return listAppointments(ctx.db, ctx.actor, input);
     }),
 });

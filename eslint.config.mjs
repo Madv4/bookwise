@@ -5,13 +5,18 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-seed/**',
       '**/.next/**',
       '**/next-env.d.ts',
       'work/**',
       'outputs/**',
+      '.cache/**',
+      'test-results/**',
+      'playwright-report/**',
     ],
   },
   js.configs.recommended,
+  { files: ['scripts/*.mjs'], languageOptions: { globals: { process: 'readonly' } } },
   { files: ['**/*.cjs'], languageOptions: { globals: { module: 'readonly' } } },
   ...tseslint.configs.recommended,
   {

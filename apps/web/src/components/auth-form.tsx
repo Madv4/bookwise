@@ -1,4 +1,5 @@
 'use client';
+import { useHydrated } from '@/components/use-hydrated';
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useForm } from 'react-hook-form';
@@ -8,6 +9,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { apiCall } from '@/lib/api';
 export function AuthForm() {
+  const ready = useHydrated();
   const [message, setMessage] = useState('');
   const form = useForm<z.infer<typeof credentialsSchema>>({
     resolver: zodResolver(credentialsSchema),
@@ -36,30 +38,40 @@ export function AuthForm() {
     }
   }
   return (
-    <form onSubmit={form.handleSubmit(submit)} className="space-y-5">
+    <form method="post" onSubmit={form.handleSubmit(submit)} className="space-y-5">
       <label className="block">
         Email
         <input
+          disabled={!ready}
           type="email"
           autoComplete="email"
           className="mt-2 w-full rounded border p-3"
+          aria-invalid={!!form.formState.errors.email}
+          aria-describedby="auth-email-error"
           {...form.register('email')}
         />
-        <span className="text-sm text-red-600">{form.formState.errors.email?.message}</span>
+        <span id="auth-email-error" role="alert" className="text-sm text-red-600">
+          {form.formState.errors.email?.message}
+        </span>
       </label>
       <label className="block">
         Password
         <input
+          disabled={!ready}
           type="password"
           autoComplete="current-password"
           className="mt-2 w-full rounded border p-3"
+          aria-invalid={!!form.formState.errors.password}
+          aria-describedby="auth-password-error"
           {...form.register('password')}
         />
-        <span className="text-sm text-red-600">{form.formState.errors.password?.message}</span>
+        <span id="auth-password-error" role="alert" className="text-sm text-red-600">
+          {form.formState.errors.password?.message}
+        </span>
       </label>
       <p role="status">{message}</p>
       <button
-        disabled={form.formState.isSubmitting}
+        disabled={!ready || form.formState.isSubmitting}
         className="w-full rounded bg-teal-700 p-3 font-semibold text-white"
       >
         {form.formState.isSubmitting ? 'Signing in…' : 'Sign in'}

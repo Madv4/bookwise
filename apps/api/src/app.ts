@@ -41,7 +41,13 @@ export function createApp(): express.Express {
       origin: env.WEB_URL,
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
-      exposedHeaders: ['X-RateLimit-Limit','X-RateLimit-Remaining','X-RateLimit-Reset','Retry-After','X-Request-ID'],
+      exposedHeaders: [
+        'X-RateLimit-Limit',
+        'X-RateLimit-Remaining',
+        'X-RateLimit-Reset',
+        'Retry-After',
+        'X-Request-ID',
+      ],
     }),
   );
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
@@ -68,7 +74,6 @@ export function createApp(): express.Express {
     }),
   );
   const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _next) => {
-    req.log.error({ err: error }, 'Request failed');
     if (res.headersSent) {
       res.destroy();
       return;
@@ -81,6 +86,8 @@ export function createApp(): express.Express {
         ? new ValidationError('Invalid JSON body')
         : new AppError('PAYLOAD_TOO_LARGE', 413, 'Request body is too large')
       : error;
+    // Parser messages can embed submitted passwords/tokens; log the sanitized error only.
+    req.log.error({ err: safeError }, 'Request failed');
     const result = publicError(safeError, String(req.id));
     res.status(result.status).json(result.body);
   };

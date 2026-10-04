@@ -1,8 +1,8 @@
-import { strings } from '@/lib/strings';
+import { LoadingState } from '@/components/loading-state';
 export default function Loading() {
   return (
-    <main role="status" className="animate-pulse p-12">
-      {strings.loading}
-    </main>
+    <div className="mx-auto max-w-6xl px-6">
+      <LoadingState />
+    </div>
   );
 }

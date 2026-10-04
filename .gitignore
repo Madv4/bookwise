@@ -12,3 +12,6 @@ work/
 outputs/
 *.tsbuildinfo
 uploads/
+
+.cache/
+dist-seed/
