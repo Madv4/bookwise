@@ -16,6 +16,7 @@ async function signup(page: Page) {
 }
 async function setup(page: Page) {
   await page.getByRole('link', { name: 'Continue setup' }).click();
+  await expect(page.getByText('No records yet.', { exact: true })).toBeVisible();
   await page.getByLabel('Service name', { exact: true }).fill('Consultation');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Consultation', exact: true })).toBeVisible();
@@ -184,7 +185,7 @@ test('seeded dashboard pages and customer portal remain usable in dark mode and 
   await page.screenshot({ path: 'work/phase9-customer-mobile.png', fullPage: true });
 });
 
-test('capture light and dark redesign review screenshots', async ({ page }) => {
+test('capture public redesign review screenshots', async ({ page }) => {
   await mkdir('docs/screenshots', { recursive: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
@@ -244,8 +245,13 @@ test('capture light and dark redesign review screenshots', async ({ page }) => {
     fullPage: true,
     animations: 'disabled',
   });
+});
 
+test('capture admin redesign review screenshots', async ({ page }) => {
+  await mkdir('docs/screenshots', { recursive: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/login');
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled();
   await page.getByLabel('Email', { exact: true }).fill('admin@lotus-wellness.demo');
   await page.getByLabel('Password', { exact: true }).fill('BookWiseDemo123!');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -254,9 +260,15 @@ test('capture light and dark redesign review screenshots', async ({ page }) => {
     'Lotus Wellness',
     { timeout: 45000 },
   );
+  const calendarDate = new Date();
+  calendarDate.setDate(calendarDate.getDate() - 28);
+  await page.getByLabel('Calendar date').fill(calendarDate.toLocaleDateString('en-CA'));
+  await page.getByLabel('Calendar view').selectOption('7');
   await expect(page.locator('[role="status"]').filter({ hasText: /Loading/ })).toHaveCount(0, {
     timeout: 45000,
   });
+  await expect(page.locator('main article').first()).toBeVisible();
+  await page.getByRole('heading', { name: 'Appointments', exact: true }).click();
   await page.screenshot({
     path: 'docs/screenshots/calendar.png',
     fullPage: true,
