@@ -31,6 +31,7 @@ import {
 } from '@bookwise/shared';
 import { apiCall, downloadReport } from '@/lib/api';
 import { reportText as t } from './analytics-copy';
+import { PageHeader } from '@/components/ui';
 
 export function AnalyticsDashboard(props: { token: string; timezone: string; currency: string }) {
   const [client] = useState(() => new QueryClient());
@@ -95,7 +96,7 @@ function Dashboard({
       return next;
     });
   const inputClass =
-    'mt-1 block w-full rounded border border-slate-300 bg-transparent p-2 dark:border-slate-600';
+    'mt-1 block w-full rounded border border-border bg-transparent p-2 dark:border-border';
   const money = (minor: number) =>
     new Intl.NumberFormat(undefined, {
       style: 'currency',
@@ -119,40 +120,71 @@ function Dashboard({
       current: day.revenueMinor / 100,
       previous: (data.previous.revenueByDay[index]?.revenueMinor ?? 0) / 100,
     })) ?? [];
-  const kpis = data
+  const kpis: {
+    label: string;
+    value: string;
+    previous: string;
+    currentRaw: number;
+    previousRaw: number;
+  }[] = data
     ? [
-        [t.revenue, money(data.current.kpis.revenueMinor), money(data.previous.kpis.revenueMinor)],
-        [t.appointments, data.current.kpis.appointments, data.previous.kpis.appointments],
-        [
-          t.completion,
-          `${data.current.kpis.completionRate.toFixed(1)}%`,
-          `${data.previous.kpis.completionRate.toFixed(1)}%`,
-        ],
-        [
-          t.noShow,
-          `${data.current.kpis.noShowRate.toFixed(1)}%`,
-          `${data.previous.kpis.noShowRate.toFixed(1)}%`,
-        ],
-        [t.newCustomers, data.current.kpis.newCustomers, data.previous.kpis.newCustomers],
-        [t.returning, data.current.kpis.returningCustomers, data.previous.kpis.returningCustomers],
-        [
-          t.average,
-          money(data.current.kpis.averageBookingValueMinor),
-          money(data.previous.kpis.averageBookingValueMinor),
-        ],
+        {
+          label: t.revenue,
+          value: money(data.current.kpis.revenueMinor),
+          previous: money(data.previous.kpis.revenueMinor),
+          currentRaw: data.current.kpis.revenueMinor,
+          previousRaw: data.previous.kpis.revenueMinor,
+        },
+        {
+          label: t.appointments,
+          value: String(data.current.kpis.appointments),
+          previous: String(data.previous.kpis.appointments),
+          currentRaw: data.current.kpis.appointments,
+          previousRaw: data.previous.kpis.appointments,
+        },
+        {
+          label: t.completion,
+          value: `${data.current.kpis.completionRate.toFixed(1)}%`,
+          previous: `${data.previous.kpis.completionRate.toFixed(1)}%`,
+          currentRaw: data.current.kpis.completionRate,
+          previousRaw: data.previous.kpis.completionRate,
+        },
+        {
+          label: t.noShow,
+          value: `${data.current.kpis.noShowRate.toFixed(1)}%`,
+          previous: `${data.previous.kpis.noShowRate.toFixed(1)}%`,
+          currentRaw: data.current.kpis.noShowRate,
+          previousRaw: data.previous.kpis.noShowRate,
+        },
+        {
+          label: t.newCustomers,
+          value: String(data.current.kpis.newCustomers),
+          previous: String(data.previous.kpis.newCustomers),
+          currentRaw: data.current.kpis.newCustomers,
+          previousRaw: data.previous.kpis.newCustomers,
+        },
+        {
+          label: t.returning,
+          value: String(data.current.kpis.returningCustomers),
+          previous: String(data.previous.kpis.returningCustomers),
+          currentRaw: data.current.kpis.returningCustomers,
+          previousRaw: data.previous.kpis.returningCustomers,
+        },
+        {
+          label: t.average,
+          value: money(data.current.kpis.averageBookingValueMinor),
+          previous: money(data.previous.kpis.averageBookingValueMinor),
+          currentRaw: data.current.kpis.averageBookingValueMinor,
+          previousRaw: data.previous.kpis.averageBookingValueMinor,
+        },
       ]
     : [];
   return (
     <section className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{t.title}</h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-300">
-          {t.subtitle} · {timezone}
-        </p>
-      </div>
+      <PageHeader title={t.title} description={`${t.subtitle} · ${timezone}`} />
       <form
         method="post"
-        className="space-y-4 rounded-xl border p-5"
+        className="space-y-4 rounded-xl border border-border bg-surface p-5"
         onSubmit={(event) => {
           event.preventDefault();
           const parsed = reportFilterSchema.safeParse(draft);
@@ -288,12 +320,12 @@ function Dashboard({
             </select>
           </label>
         </div>
-        <button className="rounded bg-teal-700 px-5 py-2 text-white" type="submit">
+        <button className="bw-button bw-button-primary" type="submit">
           {t.apply}
         </button>
       </form>
       {(error || report.error || services.error || staff.error) && (
-        <p role="alert" className="rounded border border-red-300 p-4 text-red-700">
+        <p role="alert" className="rounded border border-danger p-4 text-danger-ink">
           {error || report.error?.message || services.error?.message || staff.error?.message}{' '}
           <button
             className="underline"
@@ -310,7 +342,7 @@ function Dashboard({
       )}
       {report.isFetching && <LoadingState />}
       {data?.advancedEnabled === false && (
-        <p className="rounded border bg-amber-50 text-amber-950 p-4">
+        <p className="rounded border bg-warning-soft text-warning-ink p-4">
           Your FREE plan includes basic analytics. Upgrade to PRO in Billing for busiest hours, top
           services, staff utilization and exports.
         </p>
@@ -325,15 +357,24 @@ function Dashboard({
             <p className="rounded border p-6">{t.empty}</p>
           )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {kpis.map(([label, value, previous]) => (
-              <article key={label} className="rounded-xl border p-5">
-                <h2 className="text-sm text-slate-600 dark:text-slate-300">{label}</h2>
-                <p className="my-2 text-2xl font-semibold">{value}</p>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  {t.previous}: {previous}
-                </p>
-              </article>
-            ))}
+            {kpis.map(({ label, value, previous, currentRaw, previousRaw }) => {
+              const delta =
+                previousRaw === 0
+                  ? currentRaw > 0
+                    ? '+New'
+                    : '0%'
+                  : `${currentRaw - previousRaw > 0 ? '+' : ''}${(((currentRaw - previousRaw) / Math.abs(previousRaw)) * 100).toFixed(0)}%`;
+              return (
+                <article key={label} className="rounded-xl border border-border bg-surface p-5">
+                  <h2 className="text-sm text-muted">{label}</h2>
+                  <p className="analytics-kpi-value">{value}</p>
+                  <p className="mt-3 flex items-center gap-2 text-xs text-muted">
+                    <span className="bw-status bw-status-neutral">{delta}</span>
+                    {t.previous}: {previous}
+                  </p>
+                </article>
+              );
+            })}
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
             <Chart title={`${t.revenueChart} (${data.currency})`}>
@@ -349,7 +390,7 @@ function Dashboard({
                     type="monotone"
                     dataKey="current"
                     name={t.current}
-                    stroke="#0f766e"
+                    stroke="var(--chart-1)"
                     dot={false}
                   />
                   <Line
@@ -357,7 +398,7 @@ function Dashboard({
                     type="monotone"
                     dataKey="previous"
                     name={t.compare}
-                    stroke="#a855f7"
+                    stroke="var(--chart-3)"
                     strokeDasharray="4 4"
                     dot={false}
                   />
@@ -391,7 +432,12 @@ function Dashboard({
                   <XAxis dataKey="status" tick={{ fontSize: 10 }} />
                   <YAxis allowDecimals={false} />
                   <Tooltip />
-                  <Bar isAnimationActive={false} dataKey="count" name={t.count} fill="#0f766e" />
+                  <Bar
+                    isAnimationActive={false}
+                    dataKey="count"
+                    name={t.count}
+                    fill="var(--chart-1)"
+                  />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-sm">
@@ -404,7 +450,12 @@ function Dashboard({
                   <XAxis type="number" allowDecimals={false} />
                   <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar isAnimationActive={false} dataKey="count" name={t.count} fill="#0f766e" />
+                  <Bar
+                    isAnimationActive={false}
+                    dataKey="count"
+                    name={t.count}
+                    fill="var(--chart-1)"
+                  />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-sm">
@@ -421,7 +472,7 @@ function Dashboard({
                     isAnimationActive={false}
                     dataKey="percent"
                     name={t.utilization}
-                    fill="#a855f7"
+                    fill="var(--chart-3)"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -452,7 +503,7 @@ function Dashboard({
           </div>
           <Chart title={`${t.heatmap} · ${timezone}`}>
             <div className="overflow-x-auto">
-              <table className="w-full bg-white text-center text-xs text-slate-900">
+              <table className="w-full bg-surface text-center text-xs text-foreground">
                 <thead>
                   <tr>
                     <th>{t.hour}</th>
@@ -471,9 +522,9 @@ function Dashboard({
                           <td
                             key={cell.hour}
                             title={`${day} ${cell.hour}:00 — ${cell.count}`}
-                            className="min-w-7 border border-white p-1 text-slate-900"
+                            className="min-w-7 border border-border p-1 text-foreground"
                             style={{
-                              backgroundColor: `rgba(20,184,166,${0.06 + Math.min(1, cell.count / Math.max(1, ...data.current.heatmap.map((value) => value.count))) * 0.7})`,
+                              backgroundColor: `color-mix(in srgb, var(--accent) ${Math.round(8 + Math.min(1, cell.count / Math.max(1, ...data.current.heatmap.map((value) => value.count))) * 62)}%, var(--accent-soft))`,
                             }}
                           >
                             {cell.count}
@@ -504,7 +555,7 @@ function Dashboard({
             ))}
             {downloading && <span role="status">{t.exporting}</span>}
           </div>
-          <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
+          <div className="space-y-2 text-sm text-muted dark:text-muted">
             <p>{t.notes}</p>
             <p>{t.customersNote}</p>
             <p>{t.capacityNote}</p>

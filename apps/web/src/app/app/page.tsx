@@ -8,10 +8,7 @@ export default async function DashboardPage() {
   return (
     <section>
       {session.user.role === 'ADMIN' && (
-        <Link
-          href="/app/setup"
-          className="mb-8 inline-block rounded border border-teal-600 px-5 py-3 text-teal-600"
-        >
+        <Link href="/app/setup" className="bw-button mb-6">
           Business setup
         </Link>
       )}

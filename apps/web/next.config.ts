@@ -3,6 +3,7 @@ const config: NextConfig = {
   // Windows development may lack symlink privileges; Linux Docker builds use standalone output.
   ...(process.platform === 'win32' ? {} : { output: 'standalone' as const }),
   poweredByHeader: false,
+  devIndicators: false,
   async headers() {
     return [
       {

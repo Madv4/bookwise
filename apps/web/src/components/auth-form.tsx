@@ -50,7 +50,7 @@ export function AuthForm() {
           aria-describedby="auth-email-error"
           {...form.register('email')}
         />
-        <span id="auth-email-error" role="alert" className="text-sm text-red-600">
+        <span id="auth-email-error" role="alert" className="text-sm text-danger-ink">
           {form.formState.errors.email?.message}
         </span>
       </label>
@@ -65,14 +65,14 @@ export function AuthForm() {
           aria-describedby="auth-password-error"
           {...form.register('password')}
         />
-        <span id="auth-password-error" role="alert" className="text-sm text-red-600">
+        <span id="auth-password-error" role="alert" className="text-sm text-danger-ink">
           {form.formState.errors.password?.message}
         </span>
       </label>
       <p role="status">{message}</p>
       <button
         disabled={!ready || form.formState.isSubmitting}
-        className="w-full rounded bg-teal-700 p-3 font-semibold text-white"
+        className="bw-button bw-button-primary w-full"
       >
         {form.formState.isSubmitting ? 'Signing in…' : 'Sign in'}
       </button>

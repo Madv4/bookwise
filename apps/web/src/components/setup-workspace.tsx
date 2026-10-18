@@ -50,9 +50,8 @@ const ui = {
   audit: 'Audit log',
 };
 const inputClass =
-  'mt-2 w-full rounded-lg border border-slate-300 bg-transparent p-3 dark:border-slate-600';
-const buttonClass =
-  'rounded-lg bg-teal-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50';
+  'mt-2 w-full rounded-lg border border-border bg-transparent p-3 dark:border-border';
+const buttonClass = 'bw-button bw-button-primary disabled:opacity-50';
 function Editor({
   token,
   procedure,
@@ -112,20 +111,20 @@ function Editor({
               })}
             />
           )}
-          <span role="alert" className="block text-sm text-red-600">
+          <span role="alert" className="block text-sm text-danger-ink">
             {String(form.formState.errors[field.name]?.message ?? '')}
           </span>
         </label>
       ))}
       <div className="sm:col-span-2">
-        <p role="alert" className="mb-3 text-red-600">
+        <p role="alert" className="mb-3 text-danger-ink">
           {mutation.error?.message ?? String(form.formState.errors.root?.message ?? '')}
         </p>
         <button disabled={mutation.isPending} className={buttonClass}>
           {mutation.isPending ? ui.saving : label}
         </button>
         {mutation.isSuccess && (
-          <p role="status" className="mt-3 text-teal-600">
+          <p role="status" className="mt-3 text-accent">
             {ui.saved}
           </p>
         )}
@@ -171,7 +170,7 @@ function RecordList<T extends { id: string }>({
       {!query.data.items.length && (
         <p className="rounded-lg border border-dashed p-8 text-center">{ui.empty}</p>
       )}
-      <div className="divide-y divide-slate-200 dark:divide-slate-700">
+      <div className="divide-y divide-border dark:divide-border">
         {query.data.items.map((item) => (
           <div key={item.id} className="py-5">
             {children(item)}
@@ -214,7 +213,7 @@ function Action({
       <button
         disabled={mutation.isPending}
         onClick={() => mutation.mutate()}
-        className="text-sm text-red-600 underline"
+        className="text-sm text-danger-ink underline"
       >
         {label}
       </button>
@@ -277,7 +276,7 @@ function Services({ token }: { token: string }) {
           {(item) => (
             <article>
               <h3 className="font-semibold">{item.name}</h3>
-              <p className="my-2 text-sm opacity-70">
+              <p className="my-2 text-sm text-muted">
                 {item.durationMinutes} minutes ·{' '}
                 {new Intl.NumberFormat('en-IN', {
                   style: 'currency',
@@ -469,7 +468,7 @@ function ScheduleRows({
   }
   return (
     <form method="post" onSubmit={submit} className="mt-8 space-y-8">
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         Times use the business timezone. Add separate rows for split shifts.
       </p>
       {(['hours', 'breaks'] as const).map((kind) => (
@@ -531,7 +530,7 @@ function ScheduleRows({
               ))}
               <button
                 type="button"
-                className="text-red-600 underline"
+                className="text-danger-ink underline"
                 onClick={() =>
                   setData((previous) => ({
                     ...previous,
@@ -557,7 +556,7 @@ function ScheduleRows({
           </button>
         </fieldset>
       ))}
-      <p role="alert" className="text-red-600">
+      <p role="alert" className="text-danger-ink">
         {error || mutation.error?.message}
       </p>
       <button disabled={mutation.isPending} className={buttonClass}>
@@ -654,20 +653,27 @@ function Workspace({ token }: { token: string }) {
     >('services');
   return (
     <section>
-      <h1 className="text-3xl font-bold">Business setup</h1>
-      <nav aria-label="Setup sections" className="my-8 flex flex-wrap gap-2">
+      <div className="mb-7">
+        <h1>Business setup</h1>
+        <p className="mt-2 text-sm text-muted">Configure your services, team and availability.</p>
+      </div>
+      <nav aria-label="Setup sections" className="bw-tabs my-7 flex flex-wrap gap-2">
         {(['services', 'staff', 'hours', 'holidays', 'settings', 'audit'] as const).map((item) => (
           <button
             key={item}
             onClick={() => setTab(item)}
             aria-current={tab === item ? 'page' : undefined}
-            className={tab === item ? buttonClass : 'rounded-lg px-4 py-2.5 hover:bg-teal-600/10'}
+            className={
+              tab === item
+                ? 'rounded-lg border border-accent bg-accent-soft px-4 py-2.5 font-semibold text-accent-ink'
+                : 'rounded-lg px-4 py-2.5 hover:bg-accent-soft'
+            }
           >
             {ui[item]}
           </button>
         ))}
       </nav>
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm dark:border-border dark:bg-surface">
         {tab === 'services' && <Services token={token} />}
         {tab === 'staff' && <Team token={token} />}
         {tab === 'hours' && <Hours token={token} />}

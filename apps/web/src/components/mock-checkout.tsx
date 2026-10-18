@@ -38,14 +38,14 @@ function Content({
     onError: (error: Error) => toast.error(error.message),
   });
   return (
-    <main className="mx-auto my-16 max-w-lg space-y-6 rounded-2xl border bg-white p-8 shadow-sm dark:bg-slate-900">
+    <main className="mx-auto my-16 max-w-lg space-y-6 rounded-2xl border bg-surface p-8 shadow-sm dark:bg-surface">
       {notice && (
-        <p role="status" className="rounded bg-slate-100 p-3 dark:bg-slate-800">
+        <p role="status" className="rounded bg-accent-soft p-3 dark:bg-accent-soft">
           {notice}
         </p>
       )}
-      <span className="rounded bg-amber-100 text-amber-950 px-3 py-1 text-sm font-semibold">
-        SIMULATED CHECKOUT
+      <span className="rounded bg-warning-soft text-warning-ink px-3 py-1 text-sm font-semibold">
+        Simulated checkout
       </span>
       <h1 className="text-3xl font-semibold">BookWise PRO</h1>
       <p>This is a local demonstration. No real card details or money are used.</p>
@@ -67,7 +67,7 @@ function Content({
                 <button
                   key={choice}
                   disabled={action.isPending || details.data!.expiresAt.getTime() <= Date.now()}
-                  className={`rounded-lg border px-4 py-3 disabled:opacity-50 ${choice === 'success' ? 'bg-teal-700 text-white' : ''}`}
+                  className={`bw-button disabled:opacity-50 ${choice === 'success' ? 'border-accent bg-accent-soft text-accent-ink' : ''}`}
                   onClick={() => action.mutate(choice)}
                 >
                   {choice === 'success'
@@ -79,7 +79,7 @@ function Content({
               ))}
             </div>
           ) : (
-            <p role="status" className="rounded bg-slate-100 p-4 dark:bg-slate-800">
+            <p role="status" className="rounded bg-accent-soft p-4 dark:bg-accent-soft">
               {details.data.status === 'ACTIVE'
                 ? 'Payment simulated successfully.'
                 : 'Checkout ended without payment.'}{' '}

@@ -4,8 +4,9 @@ import { useEffect, useState, useRef } from 'react';
 import { appointmentSchema, pageSchema } from '@bookwise/shared';
 import { z } from 'zod';
 import { apiCall } from '@/lib/api';
+import { Badge, EmptyState } from '@/components/ui';
 type Appointment = z.infer<typeof appointmentSchema>;
-const field = 'rounded border border-slate-300 bg-transparent p-2 dark:border-slate-600';
+const field = 'bw-field';
 export function AppointmentCalendar({
   token,
   role,
@@ -76,15 +77,21 @@ export function AppointmentCalendar({
   }
   return (
     <section>
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">
-          {role === 'CUSTOMER'
-            ? 'Your appointments'
-            : role === 'STAFF'
-              ? 'My calendar'
-              : 'Appointments'}
-        </h1>
-        <div className="flex flex-wrap gap-3">
+      <div className="bw-page-header">
+        <div>
+          <h1>
+            {role === 'CUSTOMER'
+              ? 'Your appointments'
+              : role === 'STAFF'
+                ? 'My calendar'
+                : 'Appointments'}
+          </h1>
+          <p>
+            Times are shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}. Choose a date and
+            view to plan your day.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <label>
             <span className="sr-only">Calendar date</span>
             <input
@@ -108,11 +115,7 @@ export function AppointmentCalendar({
           </label>
         </div>
       </div>
-      <p className="mb-5 text-sm opacity-70">
-        Times shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}. Use the date selector to
-        view past or upcoming appointments.
-      </p>
-      <p role="alert" className="text-red-600">
+      <p role="alert" className="text-danger-ink">
         {error}
       </p>
       {loading && <LoadingState />}
@@ -122,9 +125,7 @@ export function AppointmentCalendar({
         </button>
       )}
       {!loading && !error && !items.length && (
-        <p className="rounded-xl border border-dashed p-12 text-center">
-          No appointments in this period.
-        </p>
+        <EmptyState>No appointments in this period.</EmptyState>
       )}
       <div className="grid gap-5 lg:grid-cols-[1fr_160px]">
         <div className="space-y-4">
@@ -135,11 +136,21 @@ export function AppointmentCalendar({
                 role !== 'CUSTOMER' && !pending && ['PENDING', 'CONFIRMED'].includes(item.status)
               }
               onDragStart={() => setDragged(item)}
-              className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
+              className="bw-card p-5"
             >
               <div className="flex flex-wrap justify-between gap-3">
                 <h2 className="font-semibold">{item.guestName ?? 'Customer appointment'}</h2>
-                <span className="rounded bg-teal-600/10 px-3 py-1 text-xs">{item.status}</span>
+                <Badge
+                  tone={
+                    item.status === 'COMPLETED' || item.status === 'CONFIRMED'
+                      ? 'success'
+                      : item.status === 'CANCELLED' || item.status === 'NO_SHOW'
+                        ? 'danger'
+                        : 'warning'
+                  }
+                >
+                  {item.status}
+                </Badge>
               </div>
               <p className="my-3">
                 {item.startsAt.toLocaleString()} · {item.durationMinutes} min
@@ -158,9 +169,9 @@ export function AppointmentCalendar({
             </button>
           )}
         </div>
-        {role !== 'CUSTOMER' && days === 1 && (
+        {role !== 'CUSTOMER' && days === 1 && items.length > 0 && (
           <aside aria-label="Reschedule by dragging">
-            <p className="mb-2 text-xs opacity-70">
+            <p className="mb-2 text-xs text-muted">
               Drag to a time, or use the accessible reschedule form.
             </p>
             {Array.from({ length: 12 }, (_value, index) => index + 8).map((hour) => (
@@ -252,7 +263,7 @@ function AppointmentActions({
             </button>
             <button
               disabled={pending}
-              className="text-red-600 underline"
+              className="text-danger-ink underline"
               onClick={() => setPanel('cancel')}
             >
               Cancel
@@ -306,7 +317,7 @@ function AppointmentActions({
               maxLength={panel === 'note' ? 5000 : 500}
             />
           </label>
-          <button disabled={pending} className="rounded bg-teal-700 px-4 py-2 text-white">
+          <button disabled={pending} className="bw-button bw-button-primary">
             {pending ? 'Saving…' : 'Save'}
           </button>
           <button type="button" onClick={() => setPanel(null)} className="underline">
@@ -314,7 +325,7 @@ function AppointmentActions({
           </button>
         </form>
       )}
-      <p role="alert" className="mt-3 text-sm text-red-600">
+      <p role="alert" className="mt-3 text-sm text-danger-ink">
         {error}
       </p>
     </div>

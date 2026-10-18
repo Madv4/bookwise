@@ -6,7 +6,7 @@ export function LoadingState({ label = 'Loading your workspace…' }: { label?: 
         <div
           key={n}
           aria-hidden="true"
-          className="h-20 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
+          className="h-20 animate-pulse rounded-xl bg-border dark:bg-accent-soft"
         />
       ))}
     </div>

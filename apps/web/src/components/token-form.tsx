@@ -50,7 +50,7 @@ export function TokenForm({ token, type }: { token: string; type: string }) {
         </label>
       )}
       <p role="alert">{message}</p>
-      <button disabled={pending} className="rounded bg-teal-700 px-6 py-3 text-white">
+      <button disabled={pending} className="bw-button bw-button-primary">
         {pending ? 'Verifying…' : 'Continue securely'}
       </button>
     </form>

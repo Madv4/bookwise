@@ -16,6 +16,7 @@ import {
   planCatalogSchema,
 } from '@bookwise/shared';
 import { apiCall } from '@/lib/api';
+import { Card, PageHeader } from '@/components/ui';
 
 const ok = z.object({ ok: z.literal(true) });
 function Content({ token }: { token: string }) {
@@ -67,45 +68,40 @@ function Content({ token }: { token: string }) {
     return <p role="alert">{current.error?.message ?? 'Could not load billing'}</p>;
   const data = current.data;
   const meter = (label: string, count: number, limit: number | null) => (
-    <div className="rounded-xl border p-5">
-      <h2 className="font-medium">{label}</h2>
+    <Card className="p-5">
+      <h2 className="text-sm font-medium text-muted">{label}</h2>
       <p className="my-3 text-2xl">
         {count} / {limit ?? 'Unlimited'}
       </p>
       {limit !== null && (
         <progress
           aria-label={label}
-          className="w-full accent-teal-600"
+          className="w-full accent-accent"
           value={Math.min(count, limit)}
           max={limit}
         />
       )}
       {limit !== null && count > limit && (
-        <p className="text-amber-700">Over the current plan limit</p>
+        <p className="text-warning-ink">Over the current plan limit</p>
       )}
-    </div>
+    </Card>
   );
   return (
     <div className="space-y-8">
       {notice && (
-        <div
-          role="status"
-          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-lg bg-slate-900 p-4 text-white"
-        >
+        <div role="status" className="bw-toast">
           {notice}
           <button className="ml-3 underline" onClick={() => setNotice('')}>
             Dismiss
           </button>
         </div>
       )}
-      <div>
-        <h1 className="text-3xl font-semibold">Billing & plans</h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-300">
-          Local simulation. No money is collected and no payment account is required.
-        </p>
-      </div>
-      <section className="rounded-xl border bg-teal-50 p-6 dark:bg-teal-950">
-        <h2 className="text-xl font-semibold">{data.planKey} plan</h2>
+      <PageHeader
+        title="Billing & plans"
+        description="Manage your subscription and keep an eye on usage. Payments are simulated locally; no money is collected."
+      />
+      <section className="bw-card bg-accent-soft p-6">
+        <h2 className="mb-2 text-lg font-semibold">{data.planKey} plan</h2>
         <p>Status: {data.status.toLowerCase().replace('_', ' ')}</p>
         {data.currentPeriodEnd && (
           <p>
@@ -116,7 +112,7 @@ function Content({ token }: { token: string }) {
         {data.planKey === 'PRO' && data.gatewaySubscriptionId && (
           <button
             disabled={action.isPending || data.cancelAtPeriodEnd}
-            className="mt-4 rounded border bg-white dark:bg-slate-900 px-4 py-2 disabled:opacity-50"
+            className="bw-button mt-4 disabled:opacity-50"
             onClick={() => action.mutate('cancel')}
           >
             {data.cancelAtPeriodEnd ? 'Cancellation scheduled' : 'Cancel at period end'}
@@ -133,7 +129,7 @@ function Content({ token }: { token: string }) {
         {meter('API requests this month', data.apiRequests, null)}
       </section>
       {data.readOnlyStaffIds.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 text-amber-950 p-4">
+        <div className="rounded border border-warning bg-warning-soft text-warning-ink p-4">
           <strong>{data.readOnlyStaffIds.length} excess staff profiles are read-only.</strong>
           <p>
             Your earliest staff profiles stay enabled. Upgrade to restore access or deactivate
@@ -142,11 +138,11 @@ function Content({ token }: { token: string }) {
         </div>
       )}
       <section>
-        <h2 className="mb-4 text-xl font-semibold">Choose your plan</h2>
+        <h2 className="mb-4">Choose your plan</h2>
         {plans.error && <p role="alert">{plans.error.message}</p>}
         <div className="grid gap-4 md:grid-cols-2">
           {plans.data?.items.map((plan) => (
-            <article className="rounded-xl border p-6" key={plan.id}>
+            <article className="bw-card p-6" key={plan.id}>
               <h3 className="text-lg font-semibold">{plan.name}</h3>
               <p className="my-2 text-2xl">
                 {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(
@@ -165,7 +161,7 @@ function Content({ token }: { token: string }) {
               </p>
               {plan.key === 'PRO' && data.planKey !== 'PRO' && (
                 <button
-                  className="mt-4 rounded bg-teal-700 px-5 py-2 text-white disabled:opacity-50"
+                  className="bw-button bw-button-primary mt-4 disabled:opacity-50"
                   disabled={action.isPending}
                   onClick={() => action.mutate('upgrade')}
                 >
@@ -201,7 +197,7 @@ function Content({ token }: { token: string }) {
             </button>
           )}
         </div>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-sm text-muted dark:text-muted">
           Pages use stable event ID order. Event timestamps show arrival time.
         </p>
       </section>

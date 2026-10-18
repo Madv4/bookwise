@@ -1,93 +1,79 @@
 import Link from 'next/link';
-import { CalendarDays, Clock, ChartColumn, ShieldCheck } from 'lucide-react';
+import { CalendarDays, Clock3, ChartNoAxesCombined, ShieldCheck } from 'lucide-react';
+
+const features = [
+  {
+    icon: Clock3,
+    title: 'Bookings without the back-and-forth',
+    description:
+      'Share one link. Customers choose a service and time while confirmations and reminders stay in sync.',
+  },
+  {
+    icon: ChartNoAxesCombined,
+    title: 'A clearer view of your business',
+    description:
+      'See appointments, revenue and busy hours together, then create invoices and export reports.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'A workspace for your team',
+    description:
+      'Keep calendars and customer information private with roles made for owners and staff.',
+  },
+];
+
 export default function Home() {
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold">
-          <CalendarDays aria-hidden="true" />
+    <main id="main-content" className="mx-auto max-w-6xl px-6 sm:px-8">
+      <header className="flex h-20 items-center gap-3 border-b border-border">
+        <span className="grid size-9 place-items-center rounded-lg bg-accent text-on-accent">
+          <CalendarDays size={19} strokeWidth={2} aria-hidden="true" />
+        </span>
+        <Link href="/" className="text-lg font-semibold tracking-tight text-foreground">
           BookWise
         </Link>
-        <Link href="/login" className="rounded-lg border px-5 py-3 font-semibold">
-          Log in
-        </Link>
       </header>
-      <section className="grid items-center gap-12 py-20 lg:grid-cols-2">
-        <div>
-          <p className="mb-5 font-semibold text-teal-700 dark:text-teal-300">
-            A calmer day starts with a clear calendar
-          </p>
-          <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
-            More time for the work you love.
-          </h1>
-          <p className="mt-6 text-lg leading-8">
-            Turn messages and paper diaries into simple online bookings. Give your customers a time
-            that works, keep your team in sync, and see how your business is growing.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link
-              href="/signup"
-              className="rounded-lg bg-teal-700 px-6 py-3 font-semibold text-white"
-            >
-              Sign up your business
-            </Link>
-            <Link href="/b/lotus-wellness" className="rounded-lg border px-6 py-3 font-semibold">
-              Try the demo booking page
-            </Link>
-          </div>
-          <p className="mt-5 text-sm">For clinics, salons, tutors and independent professionals.</p>
+      <section className="landing-hero mx-auto max-w-3xl py-24 text-center sm:py-32">
+        <p className="mb-5 text-sm font-medium text-accent">Appointment management, made simple</p>
+        <h1 className="landing-hero-title text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-6xl">
+          More time for the work you love.
+        </h1>
+        <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-muted sm:text-lg">
+          Give customers an easy way to book, keep your team in sync, and see how your service
+          business is growing.
+        </p>
+        <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <Link href="/signup" className="bw-button bw-button-primary px-5 py-3">
+            Sign up your business
+          </Link>
+          <Link href="/login" className="bw-button px-5 py-3">
+            Log in
+          </Link>
         </div>
-        <div className="rounded-3xl border bg-white p-7 shadow-sm dark:bg-slate-900">
-          <p className="text-sm font-semibold uppercase tracking-widest">Your day, at a glance</p>
-          <h2 className="mb-7 mt-2 text-2xl font-bold">Room to do your best work</h2>
-          {[
-            ['09:00', 'Consultation', 'Confirmed'],
-            ['10:30', 'Follow-up session', 'Completed'],
-            ['14:00', 'Wellness assessment', 'Confirmed'],
-          ].map(([time, name, status]) => (
-            <div
-              key={time}
-              className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border p-4"
-            >
-              <time className="font-mono font-bold">{time}</time>
-              <div>
-                <p className="font-semibold">{name}</p>
-                <p className="text-sm text-teal-700 dark:text-teal-300">{status}</p>
-              </div>
-            </div>
-          ))}
-          <p className="text-sm">Illustrative schedule · explore the seeded local demo</p>
-        </div>
+        <p className="mt-5 text-sm text-muted">
+          <Link
+            href="/b/lotus-wellness"
+            className="font-medium text-accent underline-offset-4 hover:underline"
+          >
+            Explore the demo booking page
+          </Link>
+        </p>
       </section>
-      <section aria-label="Built for your business" className="grid gap-6 pb-16 md:grid-cols-3">
-        {[
-          [
-            Clock,
-            'Bookings without the back-and-forth',
-            'Share one link. Customers choose a service and an available time, with email confirmations and reminders.',
-          ],
-          [
-            ChartColumn,
-            'Understand your business',
-            'Track appointments, revenue and busy hours. Create invoices and export reports.',
-          ],
-          [
-            ShieldCheck,
-            'A workspace for every business',
-            'Role-based access keeps calendars and customer information scoped to the right team.',
-          ],
-        ].map(([Icon, title, description]) => {
-          const FeatureIcon = Icon as typeof Clock;
-          return (
-            <article key={String(title)} className="rounded-2xl border p-6">
-              <FeatureIcon aria-hidden="true" className="mb-5" />
-              <h2 className="text-xl font-bold">{String(title)}</h2>
-              <p className="mt-3 leading-7">{String(description)}</p>
-            </article>
-          );
-        })}
+      <section
+        aria-label="Built for your business"
+        className="grid gap-4 border-t border-border py-10 md:grid-cols-3 md:py-12"
+      >
+        {features.map(({ icon: Icon, title, description }) => (
+          <article key={title} className="rounded-xl border border-border bg-surface p-6">
+            <span className="mb-5 grid size-9 place-items-center rounded-lg bg-accent-soft text-accent">
+              <Icon size={18} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">{description}</p>
+          </article>
+        ))}
       </section>
-      <footer className="border-t py-8 text-sm leading-7">
+      <footer className="border-t border-border py-7 text-center text-xs leading-5 text-muted">
         BookWise is an open-source, self-contained local demo. Email goes to Mailpit. Subscription
         payments are simulated; no real charges or card details.
       </footer>

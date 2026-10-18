@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
 const password = 'BookWiseE2E123!';
 async function signup(page: Page) {
   const slug = 'e2e-' + randomUUID().slice(0, 12);
@@ -34,8 +35,12 @@ function bookingDate() {
 }
 async function prepareBooking(page: Page, slug: string, email: string) {
   await page.goto('/b/' + slug);
+  await expect(page.getByRole('heading', { name: 'Choose a service' })).toBeVisible();
   await expect(page.getByLabel('Choose a service').locator('option')).toHaveCount(2);
   await page.getByLabel('Choose a service').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Continue to staff' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose your professional' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to date and time' }).click();
   await page.getByLabel('Choose a date').fill(bookingDate());
   const slots = page.getByRole('group', { name: 'Available times' }).getByRole('button');
   await expect(slots.first()).toBeVisible();
@@ -44,8 +49,12 @@ async function prepareBooking(page: Page, slug: string, email: string) {
   await expect(slots.nth(1)).toBeFocused();
   await page.keyboard.press('Home');
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Continue to details' }).click();
   await page.getByLabel('Full name').fill('Priya Sharma');
   await page.getByLabel('Email address', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Review booking' }).click();
+  await expect(page.getByRole('heading', { name: 'Review your booking' })).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 }
 test('business signup, onboarding, mobile public booking and real Mailpit email', async ({
   page,
@@ -173,4 +182,132 @@ test('seeded dashboard pages and customer portal remain usable in dark mode and 
     true,
   );
   await page.screenshot({ path: 'work/phase9-customer-mobile.png', fullPage: true });
+});
+
+test('capture light and dark redesign review screenshots', async ({ page }) => {
+  await mkdir('docs/screenshots', { recursive: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('bookwise-theme', 'light');
+    document.documentElement.dataset.theme = 'light';
+  });
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'More time for the work you love.' }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'docs/screenshots/landing.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+
+  await page.goto('/b/lotus-wellness');
+  await expect(page.getByLabel('Choose a service')).toBeVisible();
+  await page.screenshot({
+    path: 'docs/screenshots/booking-desktop.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.screenshot({
+    path: 'docs/screenshots/booking-mobile.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.screenshot({
+    path: 'docs/screenshots/booking-mobile-dark.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByLabel('Choose a service').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Continue to staff' }).click();
+  await page.getByRole('button', { name: 'Continue to date and time' }).click();
+  await page.getByLabel('Choose a date').fill(bookingDate());
+  const reviewSlots = page.getByRole('group', { name: 'Available times' }).getByRole('button');
+  await expect(reviewSlots.first()).toBeVisible();
+  await reviewSlots.first().click();
+  await page.getByRole('button', { name: 'Continue to details' }).click();
+  await page.getByLabel('Full name').fill('Priya Sharma');
+  await page.getByLabel('Email address', { exact: true }).fill('priya@example.test');
+  await page.getByRole('button', { name: 'Review booking' }).click();
+  await expect(page.getByRole('heading', { name: 'Review your booking' })).toBeVisible();
+  await page.screenshot({
+    path: 'docs/screenshots/booking-review.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill('admin@lotus-wellness.demo');
+  await page.getByLabel('Password', { exact: true }).fill('BookWiseDemo123!');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Appointments', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Active business').locator('option').first()).toContainText(
+    'Lotus Wellness',
+    { timeout: 45000 },
+  );
+  await expect(page.locator('[role="status"]').filter({ hasText: /Loading/ })).toHaveCount(0, {
+    timeout: 45000,
+  });
+  await page.screenshot({
+    path: 'docs/screenshots/calendar.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+
+  await page.goto('/app/billing');
+  await expect(page.getByRole('heading', { name: 'Billing & plans', exact: true })).toBeVisible({
+    timeout: 45000,
+  });
+  await expect(page.getByRole('heading', { name: 'Free', exact: true })).toBeVisible({
+    timeout: 45000,
+  });
+  await expect(page.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
+  await expect(page.getByText('Loading history…', { exact: true })).toHaveCount(0, {
+    timeout: 45000,
+  });
+  await page.screenshot({
+    path: 'docs/screenshots/billing.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.screenshot({
+    path: 'docs/screenshots/billing-dark.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+
+  await page.goto('/app/analytics');
+  await expect(
+    page.getByRole('heading', { name: 'Business analytics', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Paid revenue', exact: true })).toBeVisible({
+    timeout: 45000,
+  });
+  await expect(page.locator('[role="status"]').filter({ hasText: /Loading/ })).toHaveCount(0, {
+    timeout: 45000,
+  });
+  await page.screenshot({
+    path: 'docs/screenshots/analytics.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.screenshot({
+    path: 'docs/screenshots/analytics-dark.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
 });

@@ -12,9 +12,20 @@ export default async function VerifyPage({
     })
     .safeParse(await searchParams);
   return (
-    <main className="mx-auto max-w-md px-6 py-20">
-      <h1 className="mb-8 text-3xl font-bold">Verify your account</h1>
-      {input.success ? <TokenForm {...input.data} /> : <p>This link is incomplete or invalid.</p>}
+    <main className="mx-auto flex min-h-[calc(100vh-32px)] max-w-md flex-col justify-center px-6 py-12">
+      <section className="bw-card p-7 sm:p-9">
+        <h1 className="text-2xl font-semibold tracking-tight">Verify your account</h1>
+        <p className="mb-7 mt-2 text-sm text-muted">
+          Continue securely to finish signing in or setting up your account.
+        </p>
+        {input.success ? (
+          <TokenForm {...input.data} />
+        ) : (
+          <p role="alert" className="bw-error">
+            This link is incomplete or invalid.
+          </p>
+        )}
+      </section>
     </main>
   );
 }

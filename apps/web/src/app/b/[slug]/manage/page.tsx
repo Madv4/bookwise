@@ -17,11 +17,17 @@ export default async function ManagePage({
     .object({ id: z.string().uuid(), token: z.string().min(32).max(128) })
     .safeParse(await searchParams);
   return (
-    <main className="mx-auto max-w-xl px-6 py-16">
+    <main className="mx-auto max-w-xl px-4 py-10 sm:px-6 sm:py-16">
       {parsed.success ? (
         <ManageBooking slug={slug} {...parsed.data} />
       ) : (
-        <p>This booking link is invalid.</p>
+        <section className="bw-card p-6">
+          <h1>Booking link unavailable</h1>
+          <p className="mt-3 text-sm text-muted">
+            This private booking link is incomplete or expired. Use the link from your confirmation
+            email.
+          </p>
+        </section>
       )}
     </main>
   );

@@ -4,6 +4,7 @@ import { LoadingState } from '@/components/loading-state';
 import { Bell } from 'lucide-react';
 import { z } from 'zod';
 import { apiCall } from '@/lib/api';
+import { PageHeader } from '@/components/ui';
 const rowSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -91,7 +92,7 @@ export function Notifications({ token }: { token: string }) {
       {open && (
         <section
           aria-label="Notifications"
-          className="absolute right-0 z-20 mt-3 max-h-96 w-80 max-w-[calc(100vw-3rem)] overflow-auto rounded-xl border bg-white p-4 shadow-xl dark:bg-slate-900"
+          className="absolute right-0 z-20 mt-3 max-h-96 w-80 max-w-[calc(100vw-3rem)] overflow-auto rounded-xl border bg-surface p-4 shadow-xl dark:bg-surface"
         >
           <p role="alert">{error}</p>
           {loading && <LoadingState />}
@@ -155,7 +156,10 @@ export function NotificationLog({ token }: { token: string }) {
   }
   return (
     <section>
-      <h1 className="mb-8 text-3xl font-bold">Notification delivery log</h1>
+      <PageHeader
+        title="Notification delivery log"
+        description="Review reminder and email delivery status, with a quick retry for failures."
+      />
       <p role="alert">{error}</p>
       {loading && <LoadingState />}
       {error && (
@@ -167,7 +171,7 @@ export function NotificationLog({ token }: { token: string }) {
       {rows.map((row) => (
         <article key={row.id} className="my-4 rounded border p-4">
           <strong>{row.type}</strong> · {row.status}
-          <p className="my-2 text-sm text-red-600">{row.error}</p>
+          <p className="my-2 text-sm text-danger-ink">{row.error}</p>
           {row.status === 'FAILED' && (
             <button className="underline" onClick={() => void retry(row.id)}>
               Retry delivery

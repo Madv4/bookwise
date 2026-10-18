@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-export function ThemeToggle() {
+import { Moon, Sun } from 'lucide-react';
+export function ThemeToggle({ inline = false }: { inline?: boolean }) {
   const [dark, setDark] = useState(false);
   useEffect(() => {
     const saved = localStorage.getItem('bookwise-theme');
@@ -18,9 +19,14 @@ export function ThemeToggle() {
         document.documentElement.dataset.theme = value ? 'dark' : 'light';
         localStorage.setItem('bookwise-theme', value ? 'dark' : 'light');
       }}
-      className="fixed bottom-4 right-4 z-50 rounded-full border bg-[var(--background)] px-4 py-3 text-sm shadow-lg"
+      className={`bw-button ${inline ? 'theme-toggle-inline' : 'theme-toggle-floating'}`}
     >
-      {dark ? 'Light mode' : 'Dark mode'}
+      {dark ? (
+        <Sun size={16} strokeWidth={2} aria-hidden="true" />
+      ) : (
+        <Moon size={16} strokeWidth={2} aria-hidden="true" />
+      )}
+      <span>{dark ? 'Light mode' : 'Dark mode'}</span>
     </button>
   );
 }

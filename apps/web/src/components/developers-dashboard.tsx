@@ -23,6 +23,7 @@ import {
   billingCurrentSchema,
 } from '@bookwise/shared';
 import { apiCall } from '@/lib/api';
+import { PageHeader } from '@/components/ui';
 import { developerText as t } from './developers-copy';
 const ok = z.object({ ok: z.literal(true) });
 type Action =
@@ -144,30 +145,29 @@ function Dashboard({ token }: { token: string }) {
       )}
     </div>
   );
-  const button = 'rounded border px-3 py-2 disabled:opacity-50';
+  const button = 'bw-button disabled:opacity-50';
   if (plan.isPending) return <LoadingState />;
   if (plan.error) return <p role="alert">{plan.error.message}</p>;
   const pro = plan.data?.limits.api && plan.data?.limits.webhooks;
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-semibold">{t.title}</h1>
-        <p className="my-2">{t.intro}</p>
-        <a
-          className="underline"
-          href={`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'}/v1/docs`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t.docs}
-        </a>
-      </div>
-      {!pro && <p className="rounded border bg-amber-50 text-amber-950 p-4">{t.pro}</p>}
+      <PageHeader
+        title={t.title}
+        description={t.intro}
+        action={
+          <a
+            className="bw-button"
+            href={`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'}/v1/docs`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t.docs}
+          </a>
+        }
+      />
+      {!pro && <p className="rounded border bg-warning-soft text-warning-ink p-4">{t.pro}</p>}
       {notice && (
-        <div
-          role="status"
-          className="fixed bottom-5 right-5 z-50 max-w-sm rounded bg-slate-900 p-4 text-white"
-        >
+        <div role="status" className="bw-toast">
           {notice}
           <button className="ml-3 underline" onClick={() => setNotice('')}>
             {t.dismiss}
@@ -177,11 +177,11 @@ function Dashboard({ token }: { token: string }) {
       {secret && (
         <section
           aria-live="polite"
-          className="rounded-xl border border-amber-400 bg-amber-50 text-amber-950 p-5"
+          className="rounded-xl border border-warning bg-warning-soft text-warning-ink p-5"
         >
           <h2 className="font-semibold">{secret.label}</h2>
           <p>{t.oneTime}</p>
-          <code className="my-3 block break-all rounded bg-white p-3">{secret.value}</code>
+          <code className="my-3 block break-all rounded bg-surface p-3">{secret.value}</code>
           <div className="flex gap-3">
             <button
               className={button}
@@ -251,7 +251,7 @@ function Dashboard({ token }: { token: string }) {
               <div>
                 <strong>{key.name}</strong> <code>{key.prefix}…</code>
                 <p className="text-sm">{key.scopes.join(', ')}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-sm text-muted dark:text-muted">
                   {key.lastUsedAt ? `${t.lastUsed}: ${key.lastUsedAt.toLocaleString()}` : t.never}
                 </p>
               </div>

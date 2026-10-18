@@ -10,6 +10,7 @@ import {
 import { invoicePageSchema, invoiceSchema, paymentMethodSchema, type Role } from '@bookwise/shared';
 import type { z } from 'zod';
 import { apiCall, downloadInvoice } from '@/lib/api';
+import { Button, PageHeader } from '@/components/ui';
 
 export function Invoices({ token, role }: { token: string; role: Role }) {
   const [client] = useState(() => new QueryClient());
@@ -61,12 +62,14 @@ function InvoiceList({ token, role }: { token: string; role: Role }) {
     );
   return (
     <section>
-      <h1 className="text-3xl font-bold">Invoices</h1>
-      <p className="my-3 text-slate-600 dark:text-slate-300">
-        {role === 'CUSTOMER'
-          ? 'Your appointment invoices and payment receipts.'
-          : 'Record payments received by your business. No online payment is collected here.'}
-      </p>
+      <PageHeader
+        title="Invoices"
+        description={
+          role === 'CUSTOMER'
+            ? 'Your appointment invoices and payment receipts.'
+            : 'Record payments received by your business. No online payment is collected here.'
+        }
+      />
       <div className="my-6 flex flex-wrap gap-6">
         <label>
           Status{' '}
@@ -97,7 +100,7 @@ function InvoiceList({ token, role }: { token: string; role: Role }) {
         )}
       </div>
       {error && (
-        <p role="alert" className="my-4 text-red-600">
+        <p role="alert" className="my-4 text-danger-ink">
           {error}{' '}
           <button
             className="underline"
@@ -125,25 +128,21 @@ function InvoiceList({ token, role }: { token: string; role: Role }) {
               <p className="my-1">
                 {money(row)} · {row.status}
               </p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-muted dark:text-muted">
                 Issued {row.issuedAt.toLocaleDateString()}
                 {row.paymentMethod ? ` · ${row.paymentMethod}` : ''}
               </p>
             </div>
             <div className="flex gap-3">
               {role !== 'STAFF' && (
-                <button
-                  disabled={busy !== null}
-                  className="rounded border px-4 py-2 disabled:opacity-50"
-                  onClick={() => void act(row.id, false)}
-                >
+                <Button disabled={busy !== null} onClick={() => void act(row.id, false)}>
                   Download PDF
-                </button>
+                </Button>
               )}
               {role !== 'CUSTOMER' && row.status === 'ISSUED' && (
                 <button
                   disabled={busy !== null}
-                  className="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+                  className="bw-button bw-button-primary disabled:opacity-50"
                   onClick={() => void act(row.id, true)}
                 >
                   {busy === row.id ? 'Recording…' : 'Mark payment received'}

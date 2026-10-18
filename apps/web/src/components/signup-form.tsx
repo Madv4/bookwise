@@ -47,14 +47,14 @@ export function SignupForm() {
             aria-describedby={field + '-error'}
             {...form.register(field)}
           />
-          <span id={field + '-error'} role="alert" className="text-sm text-red-600">
+          <span id={field + '-error'} role="alert" className="text-sm text-danger-ink">
             {form.formState.errors[field]?.message}
           </span>
         </label>
       ))}
       <p role="alert">{error}</p>
       <button
-        className="w-full rounded bg-teal-700 p-3 font-semibold text-white"
+        className="bw-button bw-button-primary w-full"
         disabled={!ready || form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? 'Creating your business…' : 'Create free account'}

@@ -27,7 +27,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
     throw error;
   }
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
+    <main className="public-booking-frame mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
       <PublicBooking slug={slug} business={business} />
       <CustomerAccess slug={slug} />
     </main>
